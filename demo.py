@@ -3,6 +3,7 @@
 Sinyal Ofisi demo trader v2: uc robot yarisiyor (1x, 3x, 5x), her biri 100 $ SAHTE bakiye.
 GERCEK ISLEM ACMAZ, API anahtari kullanmaz. Sadece Binance'in herkese acik fiyatlarini okur.
 
+- Varliklar: ana 6 (BTC, ETH, XRP, INJ, altin, gumus) + piyasa degeri en yuksek 20 coin (gunluk guncellenir).
 - Piyasa havasi: ADX(14) > 25 ise TREND, < 20 ise YATAY, arasi KARARSIZ.
   TREND: bot.py puanlamasi (trend takibi). YATAY: Bollinger + RSI ile ortalamaya donus.
   KARARSIZ: trend puanlamasi ama esik bir puan daha siki.
@@ -20,11 +21,60 @@ KOK = os.path.dirname(os.path.abspath(__file__))
 ESKI_HESAP = os.path.join(KOK, "data", "account.json")
 HESAPLAR = os.path.join(KOK, "data", "accounts.json")
 DURUM = os.path.join(KOK, "web", "state.json")
-FEE, RISK, BASLANGIC = 0.0005, 0.15, 100.0
+FEE, RISK, BASLANGIC = 0.0005, 0.08, 100.0
 ROBOTLAR = [("temkinli", "Temkinli", 1), ("dengeli", "Dengeli", 3), ("agresif", "Agresif", 5)]
 GRID = [(al, sat, st) for al in (2, 3, 4) for sat in (-2, -3, -4) for st in (1.5, 2.0, 3.0)]
 VARSAYILAN = (3, -2, 2.0)
 KISA = {"BTCUSDT": "BTC", "ETHUSDT": "ETH", "XRPUSDT": "XRP", "INJUSDT": "INJ", "XAUUSDT": "ALTIN", "XAGUSDT": "GÜMÜŞ"}
+EK_SAYI = 20
+# Piyasa degeri listesinde olup ayri islem gormeye degmeyenler: stablecoin, sarili/stake edilmis kopyalar, altin tokenlari
+HARIC = set("""usdt usdc usds usde dai fdusd tusd pyusd usd1 busd usdd rlusd frax gho usdg usd0 eurc usdtb usyc buidl susds susde
+bfusd usdf usdx lusd crvusd figr_heloc wbtc weth steth wsteth weeth cbbtc wbeth reth bnsol jitosol lbtc solvbtc meth ezeth rseth
+clbtc msol bbsol paxg xaut""".split())
+YEDEK = ["BNB", "SOL", "TRX", "DOGE", "ADA", "LINK", "XLM", "BCH", "SUI", "AVAX", "HBAR", "LTC", "TON", "SHIB", "DOT",
+         "UNI", "NEAR", "AAVE", "PEPE", "APT", "ICP", "ETC", "ZEC", "HYPE"]
+
+
+def kisa(s): return KISA.get(s, s[:-4] if s.endswith("USDT") else s)
+
+
+def spot_semboller():
+    r = requests.get("https://api.binance.com/api/v3/ticker/price", timeout=15); r.raise_for_status()
+    return {x["symbol"]: float(x["price"]) for x in r.json()}
+
+
+def ek_listeyi_guncelle(k):
+    """Gunde bir kez: CoinGecko'da piyasa degeri en yuksek, Binance'te USDT cifti olan 20 coin (ana 6 haric)."""
+    ek = k.get("extras") or {}
+    if ek.get("list") and time.time() - ek.get("t", 0) < 86400: return
+    ana = {s for s, _, _ in bot.VARLIKLAR}
+    try:
+        binance = spot_semboller()
+    except Exception as e:
+        print("binance sembol listesi alinamadi", e); return
+    secilen = []
+    try:
+        r = requests.get("https://api.coingecko.com/api/v3/coins/markets",
+                         params={"vs_currency": "usd", "order": "market_cap_desc", "per_page": 120, "page": 1}, timeout=20)
+        r.raise_for_status()
+        for c in r.json():
+            sym = (c.get("symbol") or "").lower()
+            if sym in HARIC or ("usd" in sym and 0.97 < (c.get("current_price") or 0) < 1.03): continue
+            bs = sym.upper() + "USDT"
+            if bs in binance and bs not in ana and bs not in [x[0] for x in secilen]:
+                secilen.append([bs, c.get("name") or sym.upper(), c.get("market_cap_rank")])
+            if len(secilen) >= EK_SAYI: break
+        kaynak = "coingecko"
+    except Exception as e:
+        print("coingecko alinamadi, yedek liste", e)
+        secilen = [[x + "USDT", x, None] for x in YEDEK if x + "USDT" in binance][:EK_SAYI]
+        kaynak = "yedek"
+    if secilen:
+        k["extras"] = {"t": time.time(), "list": secilen, "source": kaynak}
+
+
+def varliklar(k):
+    return list(bot.VARLIKLAR) + [(s, ad, "spot") for s, ad, _ in (k.get("extras") or {}).get("list", [])]
 
 
 def simdi(): return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -73,7 +123,7 @@ def kapat(h, s, px, neden, lev):
     h["cash"] += max(0.0, p["margin"] + kz) - ucret   # tasfiye: teminattan fazlasi kaybedilmez
     net = max(-p["margin"], kz) - ucret - p["fee"]; kazandi = net > 0
     h["trust"][s] = min(1.5, max(0.3, h["trust"].get(s, 1.0) * (1.1 if kazandi else 0.85)))
-    h["log"].insert(0, {"t": simdi(), "sym": KISA[s], "side": p["side"], "entry": p["entry"], "exit": px,
+    h["log"].insert(0, {"t": simdi(), "sym": kisa(s), "side": p["side"], "entry": p["entry"], "exit": px,
                         "net": round(net, 4), "why": neden, "mode": p.get("mode", "")})
     h["log"] = h["log"][:300]
     if neden in ("Zarar durdur", "Kâr al", "Tasfiye"): h["cool"][s] = time.time() + 3600
@@ -133,10 +183,13 @@ def geri_test(d, skor, rej, yat, al, sat, st, lev=3):
     return eq - 1
 
 
-def saatlik(k, fiyatlar, varliklar):
+def saatlik(k, fiyatlar, vdict):
     k["gen"] += 1
-    for sembol, ad, piyasa in bot.VARLIKLAR:
-        v = varliklar.setdefault(sembol, {"symbol": sembol, "sym": KISA[sembol], "name": ad})
+    ek_listeyi_guncelle(k)
+    ana = {s for s, _, _ in bot.VARLIKLAR}
+    for sembol, ad, piyasa in varliklar(k):
+        v = vdict.setdefault(sembol, {"symbol": sembol, "sym": kisa(sembol), "name": ad})
+        v["group"] = "ana" if sembol in ana else "ek"
         try:
             df = bot.binance_mum(sembol, piyasa, aralik="1h", limit=700)
             d = bot.gostergeler(df)
@@ -174,7 +227,13 @@ def saatlik(k, fiyatlar, varliklar):
 
 
 def dakikalik(k, fiyatlar):
+    try:
+        hepsi = spot_semboller()
+        istenen = {s for s, _, p in varliklar(k) if p == "spot"} | {s for r in k["robots"].values() for s in r["pos"]}
+        fiyatlar.update({s: hepsi[s] for s in istenen if s in hepsi})
+    except Exception as e: print("spot fiyat hatasi", e)
     for sembol, ad, piyasa in bot.VARLIKLAR:
+        if piyasa == "spot": continue
         try: fiyatlar[sembol] = fiyat(sembol, piyasa)
         except Exception as e: print("fiyat hatasi", sembol, e)
     for rid, _, lev in ROBOTLAR:
@@ -202,7 +261,7 @@ def karne(h, oz):
             "best": max((x["net"] for x in kapanan), default=None), "worst": min((x["net"] for x in kapanan), default=None)}
 
 
-def yayinla(k, fiyatlar, varliklar):
+def yayinla(k, fiyatlar, vdict):
     btc = fiyatlar.get("BTCUSDT")
     if btc and not k.get("btc_start"): k["btc_start"] = btc
     satir = [int(time.time())]; robotlar = []
@@ -212,8 +271,8 @@ def yayinla(k, fiyatlar, varliklar):
         h["maxdd"] = max(h.get("maxdd", 0.0), (1 - oz / h["peak"]) * 100)
         satir.append(round(oz, 3))
         robotlar.append({"id": rid, "name": ad, "lev": lev, "cash": round(h["cash"], 4), "stats": karne(h, oz),
-                         "positions": {KISA[s]: {**p, "pnl": round(pnl(p, fiyatlar.get(s, p["entry"]), lev), 4)} for s, p in h["pos"].items()},
-                         "log": h["log"][:25], "trust": {KISA[s]: round(t, 2) for s, t in h["trust"].items()}})
+                         "positions": {kisa(s): {**p, "pnl": round(pnl(p, fiyatlar.get(s, p["entry"]), lev), 4)} for s, p in h["pos"].items()},
+                         "log": h["log"][:25], "trust": {kisa(s): round(t, 2) for s, t in h["trust"].items()}})
     tut = round(BASLANGIC * btc / k["btc_start"], 3) if btc and k.get("btc_start") else None
     satir.append(tut)
     son = k["hist"][-1][0] if k["hist"] else 0
@@ -224,19 +283,22 @@ def yayinla(k, fiyatlar, varliklar):
                 "robots": robotlar, "leader": lider,
                 "bench": {"name": "BTC al-tut", "btc_start": k.get("btc_start"), "btc_now": btc, "equity": tut},
                 "hist_cols": ["t"] + [r for r, _, _ in ROBOTLAR] + ["btc"], "hist": k["hist"] + [satir],
-                "assets": [{**varliklar.get(s, {"sym": KISA[s], "name": ad}), "price": fiyatlar.get(s)} for s, ad, _ in bot.VARLIKLAR],
+                "assets": [{**vdict.get(s, {"sym": kisa(s), "name": ad}), "price": fiyatlar.get(s), "group": "ana" if i < len(bot.VARLIKLAR) else "ek",
+                            "rank": (None if i < len(bot.VARLIKLAR) else k["extras"]["list"][i - len(bot.VARLIKLAR)][2])}
+                           for i, (s, ad, _) in enumerate(varliklar(k))],
+                "extras_source": (k.get("extras") or {}).get("source"),
                 "disclaimer": "Sahte para ile demo. Gerçek işlem açılmaz. Yatırım tavsiyesi değildir."})
 
 
 def main():
-    k, fiyatlar, varliklar, son_saat = hesaplari_oku(), {}, {}, None
+    k, fiyatlar, vdict, son_saat = hesaplari_oku(), {}, {}, None
     while True:
         try:
             dakikalik(k, fiyatlar)
             saat = datetime.now(timezone.utc).strftime("%Y%m%d%H")
             if saat != son_saat:
-                saatlik(k, fiyatlar, varliklar); son_saat = saat
-            yayinla(k, fiyatlar, varliklar)
+                saatlik(k, fiyatlar, vdict); son_saat = saat
+            yayinla(k, fiyatlar, vdict)
         except Exception:
             traceback.print_exc()
         time.sleep(60)

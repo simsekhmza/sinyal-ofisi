@@ -1,6 +1,6 @@
 # Sinyal Ofisi
 
-Üç robotun (1x, 3x, 5x) her biri 100 dolarlık **sahte** bakiyeyle yarışır. Piyasa havasına göre (ADX ile trend / yatay) farklı strateji kullanır. 3B ofis sayfasında yarış, karne ve BTC al-tut karşılaştırması izlenir.
+26 varlıkta (BTC, ETH, XRP, INJ, altın, gümüş ve Binance'te işlem gören, piyasa değeri en yüksek 20 coin) üç robotun (1x, 3x, 5x) her biri 100 dolarlık **sahte** bakiyeyle yarışır. Piyasa havasına göre (ADX ile trend / yatay) farklı strateji kullanır. 3B ofis sayfasında yarış, karne ve BTC al-tut karşılaştırması izlenir.
 Gerçek işlem açmaz, API anahtarı kullanmaz. Yatırım tavsiyesi değildir.
 
 Kurulum ve güncelleme (Ubuntu, root; aynı komut ikisi için de):
