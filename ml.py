@@ -131,8 +131,10 @@ def egit(varliklar, log=print):
         s = (test["sembol"] == sembol).values
         if s.sum() < 50: continue
         cn, ci, cg = _guvenli_skor(p[s], y[s], ileri[s])
-        coinler[sembol] = {"auc": _auc(y[s], p[s]), "n": cn, "isabet": ci, "getiri": cg,
-                           "kullan": bool(cn >= 15 and ci is not None and ci >= 0.52 and cg is not None and cg > 0)}
+        taban = float(max(y[s].mean(), 1 - y[s].mean()))   # "hep ayni yonu tahmin etseydik" isabeti
+        coinler[sembol] = {"auc": _auc(y[s], p[s]), "n": cn, "isabet": ci, "getiri": cg, "taban": taban,
+                           # model ancak bu tabani 2 puan gecerse ve ucretten sonra anlamli kazandirdiysa kullanilir
+                           "kullan": bool(cn >= 30 and ci is not None and ci >= taban + 0.02 and cg is not None and cg > 0.0015)}
     # canli model: tum veriyle
     son = fit(veri)
     os.makedirs(os.path.dirname(MODEL), exist_ok=True)

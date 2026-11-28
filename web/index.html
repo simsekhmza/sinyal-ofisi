@@ -411,11 +411,11 @@ function renderBrain(){
  if(M&&M.test){const t=M.test,n=Object.values(M.coinler||{}).filter(c=>c.kullan).length,tot=Object.keys(M.kimlik||{}).length;
   const rows=[['Son eğitim',new Date(M.egitim_zamani).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})],
    ['Veri',`${(+M.satir).toLocaleString('tr-TR')} saatlik mum, ${tot} coin`],
-   ['Test (son 30 gün) doğruluk',`%${(t.dogruluk*100).toFixed(1).replace('.',',')} (yazı tura %${(Math.max(t.taban,1-t.taban)*100).toFixed(1).replace('.',',')})`],
+   ['Test (son 30 gün) doğruluk',`%${(t.dogruluk*100).toFixed(1).replace('.',',')} (hep “${t.taban<.5?'düşer':'yükselir'}” deseydik %${(Math.max(t.taban,1-t.taban)*100).toFixed(1).replace('.',',')})`],
    ['Test AUC',t.auc!=null?t.auc.toFixed(3).replace('.',',')+' (0,5 = rastgele)':'–'],
    ['Emin olduğu tahminler',t.emin_n?`${t.emin_n} tahminin %${(t.emin_isabet*100).toFixed(1).replace('.',',')}'i doğru`:'–'],
    ['Bu tahminlerde ort. 4 saatlik getiri',t.emin_getiri!=null?pct(t.emin_getiri*100):'–'],
-   ['Kullanıldığı coin',`${n} / ${tot} (testte tutanlar)`]];
+   ['Kullanıldığı coin',`${n} / ${tot} (hep aynı yönü tahmin etmeyi 2 puan geçen ve ücret sonrası kazandıranlar)`]];
   $('mlkv').innerHTML=rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   const top=(M.onem||[]).slice(0,8),mx=top.length?top[0].pay:1;
   $('bars').innerHTML=top.map(o=>`<div class="bar"><span>${esc(o.ad)}</span><i style="width:${Math.max(2,o.pay/mx*100)}%"></i><b>%${esc(Math.round(o.pay*100))}</b></div>`).join('');
