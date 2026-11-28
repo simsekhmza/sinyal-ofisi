@@ -85,7 +85,7 @@ td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 <section class="band">
   <div class="wrap">
     <h1 id="headline">Üç robot aynı sinyallerle, farklı kaldıraçla yarışıyor</h1>
-    <p class="sub" id="since">Bakiye her 5 dakikada bir kaydedilir. Sarı kesikli çizgi, başlangıçta 100 dolarlık BTC alıp hiçbir şey yapmasaydık nerede olacağımızı gösterir.</p>
+    <p class="sub" id="since">Üç robotun bakiyesi 100 dolardan bugüne. Çizgilerin ucundaki rakamlar güncel bakiyedir; grafik her 20 saniyede yenilenir.</p>
     <div class="fig" id="chart"><svg id="svg" role="img" aria-label="Robotların bakiye geçmişi"></svg></div>
     <div class="legend" id="legend"></div>
     <h2 class="s">Karne</h2>
@@ -347,11 +347,11 @@ function drawChart(){
  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
  const rows=(D&&Array.isArray(D.hist)?D.hist:[]).filter(r=>Array.isArray(r)&&r.length>=5);
  const cols=[...RB.map(r=>r.col),'#f2c94c'];
- $('legend').innerHTML=RB.map(r=>`<span><i style="background:${r.col}"></i>${esc(r.name)} ${r.lev}x</span>`).join('')+'<span><i style="background:repeating-linear-gradient(90deg,#f2c94c 0 5px,transparent 5px 8px)"></i>BTC al-tut</span><span><i style="background:#8fb1b9;height:1px"></i>100 $ başlangıç</span>';
+ $('legend').innerHTML=RB.map(r=>`<span><i style="background:${r.col}"></i>${esc(r.name)} ${r.lev}x</span>`).join('')+'<span><i style="background:#8fb1b9;height:1px"></i>100 $ başlangıç</span>';
  if(rows.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" fill="#8fb1b9" font-size="15" text-anchor="middle">Grafik birkaç dakika içinde dolmaya başlar</text>`;return}
- const narrow=W<520,L=narrow?44:60,R=narrow?10:18,Tp=12,B=narrow?24:30;
+ const narrow=W<520,L=narrow?44:60,R=narrow?74:96,Tp=12,B=narrow?24:30;
  const t0=rows[0][0],t1=rows[rows.length-1][0];let lo=100,hi=100;
- rows.forEach(r=>{for(let k=1;k<5;k++)if(r[k]!=null){lo=Math.min(lo,r[k]);hi=Math.max(hi,r[k])}});
+ rows.forEach(r=>{for(let k=1;k<4;k++)if(r[k]!=null){lo=Math.min(lo,r[k]);hi=Math.max(hi,r[k])}});
  const pad=Math.max(1,(hi-lo)*.12);lo-=pad;hi+=pad;
  const X=t=>L+(t-t0)/(t1-t0||1)*(W-L-R),Y=v=>Tp+(hi-v)/(hi-lo)*(H-Tp-B);
  let s='';const ticks=4;
@@ -359,9 +359,13 @@ function drawChart(){
  s+=`<line x1="${L}" x2="${W-R}" y1="${Y(100)}" y2="${Y(100)}" stroke="#8fb1b9" stroke-width="1" opacity=".7"/>`;
  const f=t=>new Date(t*1000).toLocaleString('tr-TR',narrow?{day:'2-digit',month:'2-digit'}:{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
  s+=`<text x="${L}" y="${H-6}" fill="#8fb1b9" font-size="12">${esc(f(t0))}</text><text x="${W-R}" y="${H-6}" fill="#8fb1b9" font-size="12" text-anchor="end">${esc(f(t1))}</text>`;
- for(let k=4;k>=1;k--){let d='';rows.forEach(r=>{if(r[k]==null)return;d+=(d?'L':'M')+X(r[0]).toFixed(1)+','+Y(r[k]).toFixed(1)});
+ const ends=[];
+ for(let k=3;k>=1;k--){let d='';rows.forEach(r=>{if(r[k]==null)return;d+=(d?'L':'M')+X(r[0]).toFixed(1)+','+Y(r[k]).toFixed(1)});
   s+=`<path d="${d}" fill="none" stroke="${cols[k-1]}" stroke-width="${k===4?2:2.5}" ${k===4?'stroke-dasharray="6 4"':''} stroke-linejoin="round"/>`;
-  const last=rows[rows.length-1];if(last[k]!=null)s+=`<circle cx="${X(last[0])}" cy="${Y(last[k])}" r="4" fill="${cols[k-1]}"/>`}
+  const last=rows[rows.length-1];if(last[k]!=null){s+=`<circle cx="${X(last[0])}" cy="${Y(last[k])}" r="4" fill="${cols[k-1]}"/>`;ends.push({y:Y(last[k]),v:last[k],c:cols[k-1]})}}
+ // güncel bakiye etiketleri, üst üste binmesin
+ ends.sort((a,b)=>a.y-b.y);for(let k=1;k<ends.length;k++)if(ends[k].y-ends[k-1].y<16)ends[k].y=ends[k-1].y+16;
+ ends.forEach(e=>{s+=`<text x="${W-R+8}" y="${e.y+4}" fill="${e.c}" font-size="${narrow?12:14}" font-weight="600" font-family="JetBrains Mono,monospace">${esc(usd(e.v))}</text>`});
  svg.innerHTML=s;
 }
 const cro=new ResizeObserver(drawChart);cro.observe($('chart'));
