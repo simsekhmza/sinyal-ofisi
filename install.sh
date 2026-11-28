@@ -24,7 +24,7 @@ chown -R sinyal:sinyal "$DIR"
 
 cat > /etc/systemd/system/sinyal-ofisi-bot.service <<UNIT
 [Unit]
-Description=Sinyal Ofisi demo trader (sahte para)
+Description=Sinyal Ofisi demo trader v2 (sahte para, 3 robot)
 After=network-online.target
 Wants=network-online.target
 [Service]

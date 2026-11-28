@@ -1,9 +1,9 @@
 # Sinyal Ofisi
 
-100 dolarlık **sahte** bakiyeyle 3x kaldıraçlı demo işlem yapan sinyal botu ve onu izlemek için 3B ofis sayfası.
+Üç robotun (1x, 3x, 5x) her biri 100 dolarlık **sahte** bakiyeyle yarışır. Piyasa havasına göre (ADX ile trend / yatay) farklı strateji kullanır. 3B ofis sayfasında yarış, karne ve BTC al-tut karşılaştırması izlenir.
 Gerçek işlem açmaz, API anahtarı kullanmaz. Yatırım tavsiyesi değildir.
 
-Kurulum (Ubuntu, root):
+Kurulum ve güncelleme (Ubuntu, root; aynı komut ikisi için de):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/simsekhmza/sinyal-ofisi/main/install.sh | bash

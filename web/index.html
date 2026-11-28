@@ -7,58 +7,67 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-/* VOICE: gece mesaisi, sakin ama canlı; bir trading masasının gece vardiyası
-   IDEA: cam duvarlı küçük bir ofis, robot analistin masası ve etrafındaki altı fiyat ekranı
-   PICTURE: tam genişlikte 3B sahne; ekranlar sinyale göre yeşil, kırmızı ya da beyaz yanar
-   COLOUR and TYPE: derin petrol gecesi #071a1f, buz mavisi #bfe9ff, Al yeşili #37e0a0, Sat kırmızısı #ff5d6c; Sora + rakamlar için JetBrains Mono
-   LAYOUT: üstte sahne ve başlık, altında sinyal tablosu ve kurallar, aynı 1240px eksen */
-:root{color-scheme:dark;--bg:#071a1f;--panel:#0c252c;--line:#1b3d46;--ink:#e6f4f7;--mute:#8fb1b9;--ice:#bfe9ff;--buy:#37e0a0;--sell:#ff5d6c;--hold:#d9e4e7}
+/* VOICE: gece mesaisi, sakin ama canlı; üç robotun yarıştığı bir trading masası
+   IDEA: cam duvarlı ofis, uzun masada üç robot, etraflarında altı fiyat ekranı, liderin başında dönen taç
+   PICTURE: tam genişlikte 3B sahne; altında karne grafiği (üç robot ve BTC al-tut)
+   COLOUR and TYPE: derin petrol gecesi #071a1f, Al yeşili #37e0a0, Sat kırmızısı #ff5d6c, robot renkleri mavi/beyaz/turuncu; Sora + JetBrains Mono
+   LAYOUT: sahne, karne, sinyaller, günlük ve öğrenme, kurallar; aynı 1240px eksen */
+:root{color-scheme:dark;--bg:#071a1f;--panel:#0c252c;--line:#1b3d46;--ink:#e6f4f7;--mute:#8fb1b9;--buy:#37e0a0;--sell:#ff5d6c;--hold:#d9e4e7;--r0:#7cc4ff;--r1:#e9f3f5;--r2:#ff9a5c;--btc:#f2c94c}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sora,system-ui,sans-serif;overflow-x:clip}
-.stage{position:relative;height:min(72vh,760px);min-height:420px;background:radial-gradient(ellipse at 50% 30%,#0f3a44,#071a1f 70%);touch-action:none;cursor:grab}
+.stage{position:relative;height:min(74vh,780px);min-height:460px;background:radial-gradient(ellipse at 50% 30%,#0f3a44,#071a1f 70%);touch-action:none;cursor:grab}
 .stage:active{cursor:grabbing}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hud{position:absolute;left:max(4vw,16px);top:clamp(16px,3vw,32px);right:max(4vw,16px);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;pointer-events:none}
-h1{margin:0;font-weight:300;font-size:clamp(28px,4.2vw,48px);line-height:1.05;text-wrap:balance;max-width:14ch}
-.status{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px;background:#071a1fcc;border:1px solid var(--line);border-radius:999px;padding:6px 14px;height:max-content}
-h1.t{font-size:clamp(26px,3.4vw,40px);max-width:none;margin:0 0 6px}
-.acct{background:#071a1fd9;border:1px solid var(--line);border-radius:16px;padding:12px 18px;display:grid;gap:2px;min-width:200px}
-.acct span{font-size:13px;color:var(--mute)}
-.acct b{font:600 clamp(30px,4vw,44px)/1.05 "JetBrains Mono",monospace;color:var(--ink)}
-.acct em{font-style:normal;font:500 15px "JetBrains Mono",monospace}
-.acct small{font-size:13px;color:var(--mute);max-width:30ch}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px}
-.btn{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-.btn:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
-.empty{color:var(--mute);font-size:14px}
+.hud{position:absolute;left:max(3vw,12px);top:clamp(12px,2.5vw,28px);right:max(3vw,12px);display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;pointer-events:none}
+.board{background:#071a1fe0;border:1px solid var(--line);border-radius:16px;padding:12px 16px;min-width:260px}
+.board h2{font-size:13px;font-weight:400;color:var(--mute);margin:0 0 6px}
+.brow{display:grid;grid-template-columns:22px 1fr auto auto;gap:4px 10px;align-items:baseline;padding:3px 0}
+.brow .nm{font-weight:600;font-size:15px}.brow .nm small{font-weight:400;color:var(--mute);margin-left:4px}
+.brow .eq{font:600 18px "JetBrains Mono",monospace;text-align:right;white-space:nowrap}
+.brow .pc{font:500 13px "JetBrains Mono",monospace;text-align:right;white-space:nowrap;min-width:64px}
+.brow.bench{border-top:1px solid var(--line);margin-top:4px;padding-top:7px;opacity:.85}
+.sw{width:12px;height:12px;border-radius:3px;align-self:center}
+.crown{width:18px;height:14px;align-self:center}
+.status{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px;background:#071a1fcc;border:1px solid var(--line);border-radius:999px;padding:6px 14px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}
 .dot.live{background:var(--buy);box-shadow:0 0 10px var(--buy)}
 .bubble{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:#f4fbfd;color:#071a1f;border-radius:14px;padding:8px 14px;font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
 .bubble.on{opacity:1}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#f4fbfd}
-.hint{position:absolute;right:max(4vw,16px);bottom:14px;font-size:13px;color:var(--mute);pointer-events:none}
+.hint{position:absolute;right:max(3vw,12px);bottom:12px;font-size:13px;color:var(--mute);pointer-events:none}
 .band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-h2{font-weight:600;font-size:24px;line-height:1.2;margin:0 0 6px}
+h1{margin:0 0 6px;font-weight:300;font-size:clamp(28px,3.6vw,44px);line-height:1.05;text-wrap:balance}
+h2.s{font-weight:600;font-size:24px;line-height:1.2;margin:0 0 6px}
 .sub{color:var(--mute);margin:0 0 20px;max-width:70ch}
+.fig{position:relative;height:clamp(240px,34vw,380px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:10px 0 18px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th{font-weight:400;color:var(--mute);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
-td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-tbody tr{cursor:pointer}
-tbody tr:hover,tbody tr:focus-visible{background:var(--panel);outline:none}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+#rows tr{cursor:pointer}
+#rows tr:hover,#rows tr:focus-visible{background:var(--panel);outline:none}
 .num{text-align:right;font-family:"JetBrains Mono",monospace;white-space:nowrap}
 .up{color:var(--buy)}.down{color:var(--sell)}
 .tag{display:inline-block;min-width:64px;text-align:center;border-radius:8px;padding:3px 10px;font-weight:600;color:#071a1f}
 .t-AL{background:var(--buy)}.t-SAT{background:var(--sell)}.t-BEKLE{background:var(--hold)}
+.rg{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:13px;white-space:nowrap}
+.rg-TREND{border-color:#37e0a088;color:var(--buy)}.rg-YATAY{border-color:#7cc4ff88;color:var(--r0)}.rg-KARARSIZ{color:var(--mute)}
 .name b{display:block;font-weight:600}.name span{color:var(--mute);font-size:13px}
-.why{color:var(--mute);font-size:14px;max-width:46ch}
+.why{color:var(--mute);font-size:14px;max-width:44ch}
+.pos{font:500 13px "JetBrains Mono",monospace;white-space:nowrap;line-height:1.7}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:36px}
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px;margin-top:8px}
 .rules div{border-top:2px solid var(--line);padding-top:12px}
 .rules h3{margin:0 0 4px;font-size:16px;font-weight:600}
 .rules p{margin:0;color:var(--mute);font-size:15px}
-.note{font-size:13px;color:var(--mute);margin-top:28px}
-.err{color:var(--sell)}
-@media(max-width:600px){.stage{height:62vh}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.hint{display:none}}
+.note{font-size:13px;color:var(--mute);margin-top:24px}
+.empty{color:var(--mute);font-size:14px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.stage{height:66vh}.board{min-width:0;width:100%}.status{display:none}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.hint{display:none}}
 @media(prefers-reduced-motion:reduce){.bubble{transition:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -66,7 +75,7 @@ tbody tr:hover,tbody tr:focus-visible{background:var(--panel);outline:none}
 <body>
 <section class="stage" id="stage">
   <div class="hud">
-    <div class="acct" aria-live="polite"><span>Demo bakiye · 3x kaldıraç</span><b id="bal">$100,00</b><em id="pnl">+0,00%</em><small id="openPos">Açık işlem yok</small></div>
+    <div class="board" aria-live="polite"><h2>Yarış · her robot 100 $ sahte parayla başladı</h2><div id="board"></div></div>
     <div class="status"><span class="dot" id="dot"></span><span id="stat">Sunucuya bağlanılıyor</span></div>
   </div>
   <div class="bubble" id="bubble"></div>
@@ -75,11 +84,21 @@ tbody tr:hover,tbody tr:focus-visible{background:var(--panel);outline:none}
 
 <section class="band">
   <div class="wrap">
-    <h1 class="t">Robot analist 100 dolarla demo işlem yapıyor</h1>
-    <h2 style="margin-top:18px">Şu anki sinyaller ve pozisyonlar</h2>
-    <p class="sub">Robot her fiyat güncellemesinde altı ekranı tek tek tarar. Bir satıra dokunursan robot o ekrana döner. Bot sunucuda 7/24 çalışır; sayfa durumu 20 saniyede bir yeniler.</p>
+    <h1 id="headline">Üç robot aynı sinyallerle, farklı kaldıraçla yarışıyor</h1>
+    <p class="sub" id="since">Bakiye her 5 dakikada bir kaydedilir. Sarı kesikli çizgi, başlangıçta 100 dolarlık BTC alıp hiçbir şey yapmasaydık nerede olacağımızı gösterir.</p>
+    <div class="fig" id="chart"><svg id="svg" role="img" aria-label="Robotların bakiye geçmişi"></svg></div>
+    <div class="legend" id="legend"></div>
+    <h2 class="s">Karne</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Robot</th><th class="num">Bakiye</th><th class="num">Getiri</th><th class="num">BTC al-tut farkı</th><th class="num">En büyük düşüş</th><th class="num">Kazanma oranı</th><th class="num">İşlem</th><th class="num">En iyi / en kötü</th></tr></thead><tbody id="card"></tbody></table></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2 class="s">Sinyaller, piyasa havası ve pozisyonlar</h2>
+    <p class="sub">Robotlar her saat başı karar verir, her dakika zarar durdur ve kâr al seviyelerini kontrol eder. Bir satıra dokunursan robotlar o ekrana döner.</p>
     <table class="stack">
-      <thead><tr><th>Varlık</th><th class="num">Fiyat</th><th class="num">24 saat</th><th class="num">RSI</th><th>Sinyal</th><th>Pozisyon</th><th>Neden</th></tr></thead>
+      <thead><tr><th>Varlık</th><th class="num">Fiyat</th><th class="num">24 saat</th><th>Piyasa</th><th>Sinyal</th><th>Pozisyonlar</th><th>Neden</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <p class="note" id="fresh"></p>
@@ -89,182 +108,173 @@ tbody tr:hover,tbody tr:focus-visible{background:var(--panel);outline:none}
 <section class="band" style="padding-top:0">
   <div class="wrap grid2">
     <div>
-      <h2>İşlem günlüğü</h2>
-      <p class="sub">Kapanan son işlemler. Ücret olarak her açılış ve kapanışta işlem büyüklüğünün %0,05'i düşülür.</p>
-      <table class="stack"><thead><tr><th>Zaman</th><th>Varlık</th><th>Yön</th><th class="num">Giriş → Çıkış</th><th class="num">Sonuç</th><th>Neden</th></tr></thead><tbody id="log"></tbody></table>
+      <h2 class="s">İşlem günlüğü</h2>
+      <p class="sub">Üç robotun kapanan son işlemleri. Ücret her açılış ve kapanışta işlem büyüklüğünün %0,05'i.</p>
+      <table class="stack"><thead><tr><th>Zaman</th><th>Robot</th><th>Varlık</th><th>Yön</th><th class="num">Giriş → Çıkış</th><th class="num">Sonuç</th><th>Neden</th></tr></thead><tbody id="log"></tbody></table>
       <p class="empty" id="logEmpty">Henüz kapanan işlem yok.</p>
     </div>
     <div>
-      <h2>Robot ne öğrendi</h2>
+      <h2 class="s">Robotlar ne öğrendi</h2>
       <p class="sub" id="learnSum"></p>
-      <table class="stack"><thead><tr><th>Varlık</th><th class="num">AL eşiği</th><th class="num">SAT eşiği</th><th class="num">Stop (ATR)</th><th class="num">Denemede getiri</th><th class="num">Güven</th></tr></thead><tbody id="learn"></tbody></table>
+      <table class="stack"><thead><tr><th>Varlık</th><th class="num">AL eşiği</th><th class="num">SAT eşiği</th><th class="num">Stop (ATR)</th><th class="num">Denemede getiri</th></tr></thead><tbody id="learn"></tbody></table>
     </div>
   </div>
 </section>
 
 <section class="band" style="padding-top:0">
   <div class="wrap">
-    <h2>Robot nasıl karar veriyor</h2>
-    <p class="sub">Bot Binance'in 1 saatlik mumlarına bakar ve her saat başı karar verir. Her dakika anlık fiyatla zarar durdur ve kâr al seviyelerini kontrol eder.</p>
+    <h2 class="s">Robotlar nasıl karar veriyor</h2>
+    <p class="sub">Üçü de aynı sinyali kullanır; tek fark kaldıraç. Böylece riskin sonucu nasıl değiştirdiği doğrudan görülür.</p>
     <div class="rules">
-      <div><h3>Puanlama</h3><p>Trend (fiyat ve 50 saatlik ortalama, 200 saatliğin üstünde mi): ±2. MACD: ±1. RSI 30 altı +1, 70 üstü −1. Bollinger bandı dışı: ±1. Yüksek hacimli hareket: ±1.</p></div>
-      <div><h3>Karar</h3><p>Puan AL eşiğine ulaşırsa 3x long, SAT eşiğine inerse 3x short açılır. Başlangıç eşikleri +3 ve −2; sonra robot kendi öğrendiği eşikleri kullanır.</p></div>
-      <div><h3>Risk</h3><p>Her işleme bakiyenin %15'i kadar teminat, güveni düşük varlıkta daha az. Zarar durdur ATR'nin birkaç katı uzakta (en fazla %10), kâr al bunun iki katında. Ters sinyalde pozisyon kapanır. Ücret işlem başına %0,05.</p></div>
-      <div><h3>Öğrenme</h3><p>Her saat 27 eşik ve stop ayarını son 400 saatlik mumda dener, her varlık için en iyisini seçer. Kazandıran varlığa güveni artırır, kaybettirene azaltır.</p></div>
+      <div><h3>Piyasa havası</h3><p>ADX göstergesi 25'in üstündeyse piyasa trendde, 20'nin altındaysa yatay, arası kararsız sayılır. Her havada farklı strateji kullanılır.</p></div>
+      <div><h3>Trendde</h3><p>Trend takibi: fiyat ve 50 saatlik ortalama 200 saatliğin üstünde mi (±2), MACD (±1), RSI uç değerleri (±1), Bollinger (±1), hacim (±1). Puan AL eşiğine ulaşırsa long, SAT eşiğine inerse short. Kâr al, stop mesafesinin 2 katında.</p></div>
+      <div><h3>Yatayda</h3><p>Ortalamaya dönüş: fiyat alt Bollinger bandında ve RSI 35'in altındaysa long, üst bantta ve RSI 65'in üstündeyse short. Kâr al, stop mesafesi kadar uzakta. Kararsız havada trend kuralı bir puan daha sıkı uygulanır.</p></div>
+      <div><h3>Risk ve öğrenme</h3><p>Her işleme bakiyenin %15'i kadar teminat; kaybettiren varlıkta daha az. Stop ATR'nin birkaç katı (en fazla %10). Her saat 27 ayar son 400 saatlik mumda denenir, en iyisi seçilir. 5x robot fiyat %18 ters giderse tasfiye olur.</p></div>
     </div>
-    <p class="note">Bakiye sahte paradır; gerçek borsada hiçbir işlem açılmaz. Bot sunucuda 7/24 çalışır. Yatırım tavsiyesi değildir.</p>
+    <p class="note">Bakiyeler sahte paradır; gerçek borsada hiçbir işlem açılmaz. Bot sunucuda 7/24 çalışır. Yatırım tavsiyesi değildir.</p>
   </div>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
-const ASSETS=[
- {id:'bitcoin',sym:'BTC',name:'Bitcoin'},
- {id:'ethereum',sym:'ETH',name:'Ethereum'},
- {id:'ripple',sym:'XRP',name:'XRP'},
- {id:'injective-protocol',sym:'INJ',name:'Injective'},
- {id:'pax-gold',sym:'ALTIN',name:'Altın (XAU, ons)'},
- {id:'kinesis-silver',sym:'GÜMÜŞ',name:'Gümüş (XAG, ons)'}
-];
+const ASSETS=[{sym:'BTC',name:'Bitcoin'},{sym:'ETH',name:'Ethereum'},{sym:'XRP',name:'XRP'},{sym:'INJ',name:'Injective'},{sym:'ALTIN',name:'Altın (XAU, ons)'},{sym:'GÜMÜŞ',name:'Gümüş (XAG, ons)'}];
+const RB=[{id:'temkinli',name:'Temkinli',lev:1,col:'#7cc4ff',short:'T'},{id:'dengeli',name:'Dengeli',lev:3,col:'#e9f3f5',short:'D'},{id:'agresif',name:'Agresif',lev:5,col:'#ff9a5c',short:'A'}];
 const COL={AL:'#37e0a0',SAT:'#ff5d6c',BEKLE:'#d9e4e7'};
+const RGN={TREND:'Trend',YATAY:'Yatay',KARARSIZ:'Kararsız'};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=p=>{const d=p>=1000?0:p>=10?2:4;return '$'+Number(p).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d})};
-const pct=x=>(x>0?'+':'')+Number(x).toLocaleString('tr-TR',{maximumFractionDigits:2})+'%';
+const fmt=p=>{p=+p;const d=p>=1000?0:p>=10?2:4;return '$'+p.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d})};
+const pct=x=>((+x)>0?'+':'')+(+x).toLocaleString('tr-TR',{maximumFractionDigits:2})+'%';
+const usd=x=>(x<0?'−$':'$')+Math.abs(+x).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const crownSvg='<svg class="crown" viewBox="0 0 18 14" aria-label="lider"><path d="M1 12h16L15 3l-3.5 4L9 1 6.5 7 3 3z" fill="#f2c94c"/></svg>';
 
-/* ---------- sinyal mantığı ---------- */
-const sma=(a,n)=>a.slice(-n).reduce((s,x)=>s+x,0)/Math.min(n,a.length);
-function rsi(a,n=14){if(a.length<n+1)return 50;let g=0,l=0;for(let i=1;i<=n;i++){const d=a[i]-a[i-1];d>0?g+=d:l-=d}g/=n;l/=n;for(let i=n+1;i<a.length;i++){const d=a[i]-a[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n}return l===0?100:100-100/(1+g/l)}
-const BASE={s:8,l:24,lo:35,hi:65};
-function signal(series,p=BASE){
- const s=sma(series,p.s),L=sma(series,p.l),r=rsi(series),gap=(s-L)/L*100;
- const t=gap>0.3?1:gap<-0.3?-1:0, m=r<p.lo?1:r>p.hi?-1:0, sc=t+m;
- const sig=sc>=1?'AL':sc<=-1?'SAT':'BEKLE';
- const tw=t>0?`kısa ortalama uzunun %${gap.toFixed(1).replace('.',',')} üstünde`:t<0?`kısa ortalama uzunun %${Math.abs(gap).toFixed(1).replace('.',',')} altında`:'trend yatay';
- const mw=m>0?`RSI ${r.toFixed(0)}, aşırı satılmış`:m<0?`RSI ${r.toFixed(0)}, aşırı alınmış`:`RSI ${r.toFixed(0)}, nötr`;
- return {sig,rsi:r,why:tw+'; '+mw};
-}
-
-const state=ASSETS.map(a=>({...a,price:0,ch:0,series:[],sig:null,rsi:50,why:''}));
-let fresh='';
+const state=ASSETS.map(a=>({...a,price:0,ch:0,series:[],sig:'BEKLE',regime:'',adx:0,why:'',learn:null}));
+let D=null;
 
 /* ---------- 3B sahne ---------- */
 const stage=$('stage');
-let ok=typeof THREE!=='undefined';
-let renderer,scene,camera,robot,screens=[],head,armL,armR,antenna,face,faceCtx,faceTex;
+const ok=typeof THREE!=='undefined';
+let renderer,scene,camera,screens=[],robots=[],crown;
 if(ok){
  renderer=new THREE.WebGLRenderer({antialias:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.outputEncoding=THREE.sRGBEncoding;
  stage.prepend(renderer.domElement);
- scene=new THREE.Scene();scene.fog=new THREE.Fog(0x071a1f,14,30);
+ scene=new THREE.Scene();scene.fog=new THREE.Fog(0x071a1f,16,34);
  camera=new THREE.PerspectiveCamera(42,1,0.1,100);
  const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,metalness:.1,...o});
  const box=(w,h,d,m,x,y,z,p=scene)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=b.receiveShadow=true;p.add(b);return b};
  scene.add(new THREE.HemisphereLight(0x9fdcff,0x0a2025,.55));
  const key=new THREE.DirectionalLight(0xffffff,.7);key.position.set(4,9,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);
- Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8});scene.add(key);
- const lamp=new THREE.PointLight(0xffd9a8,.9,8);lamp.position.set(-1.6,2.6,1.2);scene.add(lamp);
- // zemin ve duvarlar
- const floor=new THREE.Mesh(new THREE.CircleGeometry(14,64),std(0x0d2a31,{roughness:.35,metalness:.3}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
- const rug=new THREE.Mesh(new THREE.CircleGeometry(3.4,48),std(0x12404a,{roughness:.9}));rug.rotation.x=-Math.PI/2;rug.position.y=.01;rug.receiveShadow=true;scene.add(rug);
- // arka cam duvar: gece şehir ışıkları
+ Object.assign(key.shadow.camera,{left:-9,right:9,top:9,bottom:-9});scene.add(key);
+ const floor=new THREE.Mesh(new THREE.CircleGeometry(16,64),std(0x0d2a31,{roughness:.35,metalness:.3}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+ const rug=new THREE.Mesh(new THREE.CircleGeometry(4.6,48),std(0x12404a,{roughness:.9}));rug.rotation.x=-Math.PI/2;rug.position.set(0,.01,1);rug.receiveShadow=true;scene.add(rug);
+ // gece şehri
  const cc=document.createElement('canvas');cc.width=1024;cc.height=256;const cx=cc.getContext('2d');
  const g=cx.createLinearGradient(0,0,0,256);g.addColorStop(0,'#04161b');g.addColorStop(1,'#0e3b45');cx.fillStyle=g;cx.fillRect(0,0,1024,256);
  let sx=0;while(sx<1024){const w=30+Math.random()*60,h=60+Math.random()*170;cx.fillStyle='#06222a';cx.fillRect(sx,256-h,w,h);
   for(let y=256-h+8;y<250;y+=12)for(let x=sx+5;x<sx+w-5;x+=10)if(Math.random()<.35){cx.fillStyle=Math.random()<.8?'#ffd98a55':'#bfe9ff66';cx.fillRect(x,y,4,5)}sx+=w+4}
  const ct=new THREE.CanvasTexture(cc);ct.encoding=THREE.sRGBEncoding;
- const wall=new THREE.Mesh(new THREE.CylinderGeometry(9,9,6,64,1,true,Math.PI*.62,Math.PI*.76),new THREE.MeshBasicMaterial({map:ct,side:THREE.BackSide}));wall.position.y=3;scene.add(wall);
- // masa
+ const wall=new THREE.Mesh(new THREE.CylinderGeometry(10.5,10.5,7,64,1,true,Math.PI*.6,Math.PI*.8),new THREE.MeshBasicMaterial({map:ct,side:THREE.BackSide}));wall.position.y=3.5;scene.add(wall);
+ // uzun masa
  const wood=std(0x2b4a52,{roughness:.5}),metal=std(0x9fb8be,{metalness:.7,roughness:.3});
- box(3.2,.12,1.4,wood,0,1.05,.4);
- [[-1.5,-.2],[1.5,-.2],[-1.5,1],[1.5,1]].forEach(([x,z])=>box(.08,1,.08,metal,x,.52,z));
- // dizüstü
- box(.9,.04,.6,metal,0,1.13,.75);
- const lid=box(.9,.58,.03,std(0x1a2c31),0,1.42,.47);lid.rotation.x=-.18;
- const lscr=new THREE.Mesh(new THREE.PlaneGeometry(.82,.5),new THREE.MeshBasicMaterial({color:0x37e0a0}));lscr.position.set(0,0,.017);lid.add(lscr);
- // kupa ve masa lambası
- const mug=new THREE.Mesh(new THREE.CylinderGeometry(.08,.07,.18,20),std(0xff5d6c));mug.position.set(1.1,1.2,.8);mug.castShadow=true;scene.add(mug);
- const lb=new THREE.Mesh(new THREE.ConeGeometry(.22,.25,24,1,true),std(0xbfe9ff,{side:THREE.DoubleSide,emissive:0x334455}));lb.position.set(-1.25,1.75,.3);scene.add(lb);
- box(.03,.6,.03,metal,-1.25,1.4,.3);
- // sandalye
- box(1,.12,.9,std(0x173238),0,.62,1.75);box(.1,.6,.1,metal,0,.3,1.75);box(1,.9,.1,std(0x173238),0,1.1,2.2);
- // robot
- robot=new THREE.Group();robot.position.set(0,.68,1.65);scene.add(robot);
- const shell=std(0xe9f3f5,{roughness:.35,metalness:.2}),dark=std(0x1b3a42,{roughness:.4});
- box(.9,.85,.6,shell,0,.62,0,robot);
- box(.5,.3,.02,dark,0,.7,-.31,robot);
- head=new THREE.Group();head.position.set(0,1.38,0);robot.add(head);
- box(.78,.6,.62,shell,0,0,0,head);
- const fc=document.createElement('canvas');fc.width=256;fc.height=160;faceCtx=fc.getContext('2d');faceTex=new THREE.CanvasTexture(fc);
- face=new THREE.Mesh(new THREE.PlaneGeometry(.64,.4),new THREE.MeshBasicMaterial({map:faceTex}));face.position.set(0,0,-.315);face.rotation.y=Math.PI;head.add(face);
- box(.04,.25,.04,metal,0,.42,0,head);
- antenna=new THREE.Mesh(new THREE.SphereGeometry(.07,16,16),new THREE.MeshBasicMaterial({color:0xd9e4e7}));antenna.position.set(0,.58,0);head.add(antenna);
- const antLight=new THREE.PointLight(0xd9e4e7,.6,2.5);antenna.add(antLight);antenna.userData.l=antLight;
- const mkArm=x=>{const a=new THREE.Group();a.position.set(x,.95,0);robot.add(a);box(.16,.7,.16,shell,0,-.32,0,a);box(.2,.14,.2,dark,0,-.7,0,a);a.rotation.x=1.1;return a};
- armL=mkArm(-.55);armR=mkArm(.55);
- // ekranlar: masanın arkasında yarım çember
+ box(7.4,.12,1.4,wood,0,1.05,.4);
+ [[-3.6,-.2],[3.6,-.2],[-3.6,1],[3.6,1],[0,-.2],[0,1]].forEach(([x,z])=>box(.08,1,.08,metal,x,.52,z));
+ // robotlar
+ const mkFace=()=>{const c=document.createElement('canvas');c.width=256;c.height=160;return {c,ctx:c.getContext('2d'),tex:new THREE.CanvasTexture(c)}};
+ RB.forEach((r,ri)=>{
+  const X=(ri-1)*2.5,accent=new THREE.Color(r.col);
+  // dizüstü
+  box(.9,.04,.6,metal,X,1.13,.75);
+  const lid=box(.9,.58,.03,std(0x1a2c31),X,1.42,.47);lid.rotation.x=-.18;
+  const ls=new THREE.Mesh(new THREE.PlaneGeometry(.82,.5),new THREE.MeshBasicMaterial({color:accent}));ls.position.z=.017;lid.add(ls);
+  // sandalye
+  box(1,.12,.9,std(0x173238),X,.62,1.75);box(.1,.6,.1,metal,X,.3,1.75);box(1,.9,.1,std(0x173238),X,1.1,2.2);
+  const grp=new THREE.Group();grp.position.set(X,.68,1.65);scene.add(grp);
+  const shell=std(0xe9f3f5,{roughness:.35,metalness:.2}),trim=std(accent,{roughness:.4,emissive:accent,emissiveIntensity:.15}),dark=std(0x1b3a42);
+  const body=box(.9,.85,.6,shell,0,.62,0,grp);box(.92,.12,.62,trim,0,.3,0,grp);box(.5,.3,.02,dark,0,.7,-.31,grp);
+  const head=new THREE.Group();head.position.set(0,1.38,0);grp.add(head);
+  box(.78,.6,.62,shell,0,0,0,head);box(.8,.08,.64,trim,0,.26,0,head);
+  const f=mkFace();const face=new THREE.Mesh(new THREE.PlaneGeometry(.64,.4),new THREE.MeshBasicMaterial({map:f.tex}));face.position.set(0,0,-.315);face.rotation.y=Math.PI;head.add(face);
+  box(.04,.25,.04,metal,0,.42,0,head);
+  const ant=new THREE.Mesh(new THREE.SphereGeometry(.07,16,16),new THREE.MeshBasicMaterial({color:0xd9e4e7}));ant.position.set(0,.58,0);head.add(ant);
+  const al=new THREE.PointLight(0xd9e4e7,.6,2.5);ant.add(al);
+  const mkArm=x=>{const a=new THREE.Group();a.position.set(x,.95,0);grp.add(a);box(.16,.7,.16,shell,0,-.32,0,a);box(.2,.14,.2,trim,0,-.7,0,a);a.rotation.x=1.1;return a};
+  // isim etiketi (sırtında, kameraya dönük)
+  const lc=document.createElement('canvas');lc.width=256;lc.height=64;const lx=lc.getContext('2d');
+  lx.fillStyle='#071a1fcc';lx.fillRect(0,0,256,64);lx.fillStyle=r.col;lx.font='600 30px Sora, sans-serif';lx.textAlign='center';lx.fillText(`${r.name} ${r.lev}x`,128,43);
+  const lt=new THREE.CanvasTexture(lc);lt.encoding=THREE.sRGBEncoding;
+  const label=new THREE.Sprite(new THREE.SpriteMaterial({map:lt,transparent:true}));label.scale.set(1.2,.3,1);label.position.set(0,2.55,0);grp.add(label);
+  robots.push({r,grp,body,head,armL:mkArm(-.55),armR:mkArm(.55),ant,al,face:f,mood:'BEKLE',react:null,blink:0,look:0,phase:ri*1.7,label,lc,lx,lt});
+ });
+ // taç
+ crown=new THREE.Group();
+ const gold=std(0xf2c94c,{metalness:.8,roughness:.25,emissive:0x5a4510});
+ const ring=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.1,24,1,true),gold);ring.material.side=THREE.DoubleSide;crown.add(ring);
+ for(let k=0;k<5;k++){const sp=new THREE.Mesh(new THREE.ConeGeometry(.06,.18,8),gold);const a=k/5*Math.PI*2;sp.position.set(Math.sin(a)*.22,.13,Math.cos(a)*.22);crown.add(sp)}
+ const cl=new THREE.PointLight(0xf2c94c,.8,2);crown.add(cl);crown.position.set(0,3.2,1.65);crown.visible=false;scene.add(crown);
+ // ekranlar
  ASSETS.forEach((a,i)=>{
-  const ang=Math.PI*(-.42+i*.168),R=3.6,gp=new THREE.Group();
-  gp.position.set(Math.sin(ang)*R,2.6+(i%2?.0:.35),-Math.cos(ang)*R+1.2);gp.lookAt(0,2.2,1.6);scene.add(gp);
-  const fr=box(1.9,1.2,.08,std(0x10262c,{metalness:.5}),0,0,0,gp);
+  const ang=Math.PI*(-.4+i*.16),R=4.4,gp=new THREE.Group();
+  gp.position.set(Math.sin(ang)*R*1.25,2.9+(i%2?0:.4),-Math.cos(ang)*R+1.0);gp.lookAt(0,2.3,2);scene.add(gp);
+  box(1.9,1.2,.08,std(0x10262c,{metalness:.5}),0,0,0,gp);
   const c=document.createElement('canvas');c.width=512;c.height=320;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
   const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.78,1.1),new THREE.MeshBasicMaterial({map:t}));pl.position.z=.045;gp.add(pl);
   const edge=new THREE.Mesh(new THREE.BoxGeometry(1.96,1.26,.04),new THREE.MeshBasicMaterial({color:0xd9e4e7}));edge.position.z=-.03;gp.add(edge);
-  const pole=box(.06,gp.position.y,.06,metal,gp.position.x,gp.position.y/2,gp.position.z);
+  box(.06,gp.position.y,.06,metal,gp.position.x,gp.position.y/2,gp.position.z);
   const glow=new THREE.PointLight(0xd9e4e7,.35,3.2);glow.position.set(0,0,.6);gp.add(glow);
-  screens.push({gp,c,ctx:c.getContext('2d'),t,edge,glow,flash:0});
+  screens.push({gp,ctx:c.getContext('2d'),t,edge,glow,flash:0});
  });
 }
 
 function drawScreen(i){
- const s=screens[i],a=state[i],x=s.ctx,W=512,H=320,col=COL[a.sig||'BEKLE'];
+ if(!ok)return;const s=screens[i],a=state[i],x=s.ctx,W=512,H=320,col=COL[a.sig];
  x.fillStyle='#061418';x.fillRect(0,0,W,H);
  x.fillStyle='#8fb1b9';x.font='500 26px Sora, sans-serif';x.fillText(a.sym,24,44);
  x.fillStyle='#e6f4f7';x.font='600 46px "JetBrains Mono", monospace';x.fillText(a.price?fmt(a.price):'…',24,100);
  x.fillStyle=a.ch>=0?'#37e0a0':'#ff5d6c';x.font='500 24px "JetBrains Mono", monospace';x.fillText(pct(a.ch)+' 24s',24,134);
- // sinyal rozeti
  x.fillStyle=col;const bw=150;x.beginPath();x.roundRect?x.roundRect(W-bw-24,20,bw,52,12):x.rect(W-bw-24,20,bw,52);x.fill();
- x.fillStyle='#061418';x.font='600 28px Sora, sans-serif';x.textAlign='center';x.fillText(a.sig||'…',W-bw/2-24,56);x.textAlign='left';
- x.fillStyle='#8fb1b9';x.font='22px "JetBrains Mono", monospace';x.fillText('RSI '+a.rsi.toFixed(0),W-174,110);
- // mini grafik
+ x.fillStyle='#061418';x.font='600 28px Sora, sans-serif';x.textAlign='center';x.fillText(a.sig,W-bw/2-24,56);x.textAlign='left';
+ x.fillStyle='#8fb1b9';x.font='20px "JetBrains Mono", monospace';x.fillText((RGN[a.regime]||'')+(a.adx?' · ADX '+Math.round(a.adx):''),W-260,112);
  const v=a.series;if(v.length>1){const lo=Math.min(...v),hi=Math.max(...v),py=y=>300-(y-lo)/(hi-lo||1)*130;
   x.beginPath();v.forEach((y,k)=>{const px=24+k/(v.length-1)*(W-48);k?x.lineTo(px,py(y)):x.moveTo(px,py(y))});
   x.strokeStyle=col;x.lineWidth=4;x.stroke();x.lineTo(W-24,300);x.lineTo(24,300);x.closePath();x.fillStyle=col+'22';x.fill();}
- s.t.needsUpdate=true;
- const c3=new THREE.Color(col);s.edge.material.color.copy(c3);s.glow.color.copy(c3);
+ s.t.needsUpdate=true;const c3=new THREE.Color(col);s.edge.material.color.copy(c3);s.glow.color.copy(c3);
 }
-
-let mood='BEKLE',blink=0;
-function drawFace(){
- const x=faceCtx;x.fillStyle='#0b1f24';x.fillRect(0,0,256,160);
- const col=COL[mood];x.fillStyle=col;x.shadowColor=col;x.shadowBlur=18;
- const eh=blink>0?4:mood==='SAT'?20:34;
- [78,178].forEach(cx0=>{x.beginPath();x.ellipse(cx0,70,22,eh/1.6,0,0,Math.PI*2);x.fill()});
+function drawFace(rb){
+ const x=rb.face.ctx;x.fillStyle='#0b1f24';x.fillRect(0,0,256,160);
+ const col=COL[rb.mood];x.fillStyle=col;x.shadowColor=col;x.shadowBlur=18;
+ const eh=rb.blink>0?4:rb.mood==='SAT'?20:34;
+ [78,178].forEach(c0=>{x.beginPath();x.ellipse(c0,70,22,eh/1.6,0,0,Math.PI*2);x.fill()});
  x.lineWidth=7;x.strokeStyle=col;x.beginPath();
- if(mood==='AL')x.arc(128,104,30,.15*Math.PI,.85*Math.PI);else if(mood==='SAT')x.arc(128,138,26,1.2*Math.PI,1.8*Math.PI);else{x.moveTo(104,122);x.lineTo(152,122)}
- x.stroke();x.shadowBlur=0;faceTex.needsUpdate=true;
+ if(rb.mood==='AL')x.arc(128,104,30,.15*Math.PI,.85*Math.PI);else if(rb.mood==='SAT')x.arc(128,138,26,1.2*Math.PI,1.8*Math.PI);else{x.moveTo(104,122);x.lineTo(152,122)}
+ x.stroke();x.shadowBlur=0;rb.face.tex.needsUpdate=true;
+}
+function setMood(rb,m){rb.mood=m;if(!ok)return;rb.ant.material.color.set(COL[m]);rb.al.color.set(COL[m]);drawFace(rb)}
+robots.forEach(rb=>setMood(rb,'BEKLE'));
+
+/* ---------- davranış ---------- */
+let scanT=0,focus=-1,focusT=0,bubbleT=0,speaker=1,queue=[];
+const bubble=$('bubble');
+function say(txt,ri,sec=3.4){bubble.textContent=txt;bubble.classList.add('on');bubbleT=sec;speaker=ri}
+function act(q){ // q: {i: ekran, r: robot index veya -1 (hepsi), type, text}
+ focus=q.i;focusT=4;const a=state[q.i];
+ const who=q.r>=0?[robots[q.r]]:robots;const type=q.type||a.sig;
+ who.forEach(rb=>{setMood(rb,type);rb.react={type,t:0}});
+ if(ok)screens[q.i].flash=1;
+ say(q.text||`${a.sym}: ${a.sig}${a.regime?' · '+(RGN[a.regime]||'').toLowerCase()+' piyasa':''}`,q.r>=0?q.r:1);
 }
 
-/* ---------- robot davranışı ---------- */
-let look=0,scanT=0,react=null,focus=-1,focusT=0,bubbleT=0;
-const bubble=$('bubble');
-function say(txt,sec=3.2){bubble.textContent=txt;bubble.classList.add('on');bubbleT=sec}
-function setMood(m){mood=m;if(ok){antenna.material.color.set(COL[m]);antenna.userData.l.color.set(COL[m]);drawFace()}}
-let queue=[];
-function lookAt(i,text,type){focus=i;focusT=4;const a=state[i];type=type||a.sig;setMood(type);say(text||`${a.sym}: ${a.sig} · RSI ${a.rsi.toFixed(0)}`);react={type,t:0};if(ok)screens[i].flash=1}
-
-/* ---------- kamera: sürükle ve yakınlaş ---------- */
-let yaw=.35,pitch=.32,dist=9.5,drag=null,idle=0;
+/* ---------- kamera ---------- */
+let yaw=.3,pitch=.34,dist=11.5,drag=null,idle=0;
 stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};idle=0;stage.setPointerCapture(e.pointerId)});
 stage.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag.x)*.006;pitch=Math.min(1.1,Math.max(.05,pitch+(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY};idle=0});
 stage.addEventListener('pointerup',()=>drag=null);stage.addEventListener('pointercancel',()=>drag=null);
-stage.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(15,Math.max(5,dist+e.deltaY*.01));idle=0},{passive:false});
-
-function resize(){if(!ok)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<600?58:42;camera.updateProjectionMatrix()}
+stage.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(18,Math.max(6,dist+e.deltaY*.01));idle=0},{passive:false});
+function resize(){if(!ok)return;const w=stage.clientWidth,h=stage.clientHeight;if(w<600&&dist<15)dist=17;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<600?64:42;camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(stage);
 
 const clock=ok?new THREE.Clock():null,tmp=ok?new THREE.Vector3():null;
@@ -272,169 +282,127 @@ function tick(){
  const dt=Math.min(clock.getDelta(),.05),T=clock.elapsedTime;idle+=dt;
  if(!reduce&&idle>4&&!drag)yaw+=dt*.05;
  camera.position.set(Math.sin(yaw)*dist*Math.cos(pitch),1.6+Math.sin(pitch)*dist,Math.cos(yaw)*dist*Math.cos(pitch)+1);
- camera.lookAt(0,1.8,.4);
- // tarama: değişen ekranlara sırayla bak, yoksa sakin tur at
+ camera.lookAt(0,1.8,.6);
  scanT-=dt;focusT-=dt;
- if(queue.length&&scanT<=0){const q=queue.shift();lookAt(q.i,q.text,q.type);scanT=3.4}
- else if(focusT<=0&&scanT<=0){focus=(focus+1+state.length)%state.length;focusT=2.6;scanT=2.6}
+ if(queue.length&&scanT<=0){act(queue.shift());scanT=3.4}
+ else if(focusT<=0&&scanT<=0){focus=(focus+1)%state.length;focusT=2.6;scanT=2.6}
  const sp=focus>=0?screens[focus].gp.position:null;
- const targetYaw=sp?Math.atan2(sp.x-robot.position.x,-(sp.z-robot.position.z))*-1:0;
- look+=(targetYaw-look)*Math.min(1,dt*4);
- head.rotation.y=Math.PI+look;head.rotation.x=-.18;
- // tepkiler
- let typing=!react;
- if(react){react.t+=dt;const k=Math.min(1,react.t/.35),f=react.t;
-  if(react.type==='AL'){armL.rotation.x=armR.rotation.x=1.1+k*1.9;armL.rotation.z=-.3*k;armR.rotation.z=.3*k;robot.position.y=.68+Math.abs(Math.sin(f*9))*.18*(1-f/2)}
-  else if(react.type==='SAT'){head.rotation.y+=Math.sin(f*14)*.35*(1-f/2);armL.rotation.x=armR.rotation.x=1.1-k*.9}
-  else{armR.rotation.x=1.1+k*1.2;armR.rotation.z=.6*k;head.rotation.z=.15*k}
-  if(f>2){react=null;robot.position.y=.68;armL.rotation.z=armR.rotation.z=head.rotation.z=0}}
- if(typing&&!reduce){armL.rotation.x=1.1+Math.sin(T*16)*.08;armR.rotation.x=1.1+Math.sin(T*16+2)*.08}
- robot.children[0].scale.y=1+Math.sin(T*2)*.01;
- // göz kırpma
- blink-=dt;if(blink<-3-Math.random()*3){blink=.12}if(blink>0||blink>-.05)drawFace();
- // ekran parlaması
+ robots.forEach((rb,ri)=>{
+  const P=rb.grp.position,ty=sp?Math.max(-1.3,Math.min(1.3,Math.atan2(-(sp.x-P.x),-(sp.z-P.z)))):0;
+  rb.look+=(ty-rb.look)*Math.min(1,dt*4);rb.head.rotation.set(.15,rb.look,0);
+  let typing=!rb.react;
+  if(rb.react){rb.react.t+=dt;const k=Math.min(1,rb.react.t/.35),f=rb.react.t;
+   if(rb.react.type==='AL'){rb.armL.rotation.x=rb.armR.rotation.x=1.1+k*1.9;rb.armL.rotation.z=-.3*k;rb.armR.rotation.z=.3*k;P.y=.68+Math.abs(Math.sin(f*9))*.18*Math.max(0,1-f/2)}
+   else if(rb.react.type==='SAT'){rb.head.rotation.y+=Math.sin(f*14)*.35*Math.max(0,1-f/2);rb.armL.rotation.x=rb.armR.rotation.x=1.1-k*.9}
+   else{rb.armR.rotation.x=1.1+k*1.2;rb.armR.rotation.z=.6*k;rb.head.rotation.z=.15*k}
+   if(f>2){rb.react=null;P.y=.68;rb.armL.rotation.z=rb.armR.rotation.z=0}}
+  if(typing&&!reduce){rb.armL.rotation.x=1.1+Math.sin(T*16+rb.phase)*.08;rb.armR.rotation.x=1.1+Math.sin(T*16+rb.phase+2)*.08}
+  rb.blink-=dt;if(rb.blink<-3-Math.random()*4)rb.blink=.12;if(rb.blink>-.05)drawFace(rb);
+ });
+ // taç liderin başında döner
+ if(D&&D.leader){const li=RB.findIndex(r=>r.id===D.leader);if(li>=0){const P=robots[li].grp.position;crown.visible=true;
+  crown.position.x+=(P.x-crown.position.x)*Math.min(1,dt*2);crown.position.y=P.y+2.15+(reduce?0:Math.sin(T*2)*.06);crown.rotation.y+=reduce?0:dt*1.2}}
  screens.forEach((s,i)=>{s.flash=Math.max(0,s.flash-dt*.6);const pulse=reduce?0:Math.sin(T*3+i)*.08;s.glow.intensity=.35+pulse+s.flash*1.6;s.gp.scale.setScalar(1+s.flash*.06)});
- // konuşma balonu
  bubbleT-=dt;if(bubbleT<=0)bubble.classList.remove('on');
- head.getWorldPosition(tmp);tmp.y+=.75;tmp.project(camera);
+ robots[speaker].head.getWorldPosition(tmp);tmp.y+=.75;tmp.project(camera);
  bubble.style.left=((tmp.x+1)/2*stage.clientWidth)+'px';bubble.style.top=((1-tmp.y)/2*stage.clientHeight)+'px';
  renderer.render(scene,camera);requestAnimationFrame(tick);
 }
 
-/* ---------- tablo ---------- */
-function renderTable(){
- $('rows').innerHTML=state.map((a,i)=>`<tr tabindex="0" data-i="${i}"><td class="name"><b>${esc(a.sym)}</b><span>${esc(a.name)}</span></td><td class="num">${esc(a.price?fmt(a.price):'–')}</td><td class="num ${a.ch>=0?'up':'down'}">${esc(pct(a.ch))}</td><td class="num">${esc(a.rsi.toFixed(0))}</td><td><span class="tag t-${esc(a.sig||'BEKLE')}">${esc(a.sig||'–')}</span></td><td class="num">${posCell(a)}</td><td class="why">${esc(a.why)}</td></tr>`).join('');
- $('fresh').textContent=fresh;
- renderAcct();
+/* ---------- arayüz ---------- */
+function robotStats(id){return D&&D.robots?D.robots.find(r=>r.id===id):null}
+function renderBoard(){
+ const bench=D&&D.bench&&D.bench.equity!=null?D.bench.equity:null;
+ $('board').innerHTML=RB.map(r=>{const s=robotStats(r.id),st=s?s.stats:null,eq=st?st.equity:100,ret=st?st.ret:0;
+  return `<div class="brow">${D&&D.leader===r.id?crownSvg:`<span class="sw" style="background:${r.col}"></span>`}<span class="nm">${esc(r.name)}<small>${r.lev}x</small></span><span class="eq">${esc(usd(eq))}</span><span class="pc ${ret>=0?'up':'down'}">${esc(pct(ret))}</span></div>`}).join('')
+ +`<div class="brow bench"><span class="sw" style="background:var(--btc)"></span><span class="nm">BTC al-tut</span><span class="eq">${bench!=null?esc(usd(bench)):'–'}</span><span class="pc ${bench>=100?'up':'down'}">${bench!=null?esc(pct(bench-100)):''}</span></div>`;
 }
-$('rows').addEventListener('click',e=>{const r=e.target.closest('tr');if(r){lookAt(+r.dataset.i);scanT=3}});
-$('rows').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const r=e.target.closest('tr');if(r){e.preventDefault();lookAt(+r.dataset.i);scanT=3}}});
-
-/* ---------- veri ---------- */
-function coinsFrom(p){
- try{if(typeof p==='string')p=JSON.parse(p)}catch(e){return null}
- if(!p)return null;if(Array.isArray(p.coins))return p.coins;if(p.structuredContent&&Array.isArray(p.structuredContent.coins))return p.structuredContent.coins;
- if(Array.isArray(p.content))for(const c of p.content){if(c&&typeof c.text==='string'){const r=coinsFrom(c.text);if(r)return r}}
- return null;
+function renderCard(){
+ const bench=D.bench&&D.bench.equity;
+ $('card').innerHTML=RB.map(r=>{const s=robotStats(r.id);if(!s)return '';const st=s.stats,vs=bench!=null?st.equity-bench:null;
+  return `<tr><td><b style="color:${r.col}">${esc(r.name)}</b> <span style="color:var(--mute)">${r.lev}x</span>${D.leader===r.id?' '+crownSvg:''}</td><td class="num">${esc(usd(st.equity))}</td><td class="num ${st.ret>=0?'up':'down'}">${esc(pct(st.ret))}</td><td class="num ${vs>=0?'up':'down'}">${vs!=null?esc((vs>=0?'+':'')+usd(vs)):'–'}</td><td class="num down">${esc(st.maxdd?'−'+(+st.maxdd).toLocaleString('tr-TR',{maximumFractionDigits:1})+'%':'0%')}</td><td class="num">${st.winrate!=null?'%'+esc(Math.round(st.winrate)):'–'}</td><td class="num">${esc(st.trades)}</td><td class="num">${st.best!=null?esc(usd(st.best))+' / '+esc(usd(st.worst)):'–'}</td></tr>`}).join('');
 }
-function apply(coins){
- const events=[];
- state.forEach((a,i)=>{const c=coins.find(x=>x&&x.id===a.id);if(!c)return;
-  const price=Number(c.currentPrice),sp=Array.isArray(c.sparkline7d)?c.sparkline7d.map(Number).filter(isFinite):[];
-  if(!isFinite(price)||price<=0)return;a.price=price;a.ch=Number(c.priceChangePercentage24h)||0;
-  // 7 günlük seriyi taban al, canlı gelen dakikalık fiyatları ayrıca biriktir (öğrenme verisi büyür)
-  if(live){const h=acct.hist[a.id]||(acct.hist[a.id]=[]);const last=h[h.length-1];if(!last||Date.now()-last.t>=3.5*3600e3)h.push({t:Date.now(),p:price});if(h.length>150)h.shift()}
-  const extra=(acct.hist[a.id]||[]).map(x=>x.p);a.series=[...sp,...extra,price];
-  learn(a);
-  const r=signal(a.series,a.p),prev=a.sig;a.rsi=r.rsi;a.why=r.why;a.sig=r.sig;
-  if(live)trade(a,i,events);else if(prev!==r.sig)events.push({i});
-  if(ok)drawScreen(i)});
- if(live){acct.gen++;save()}
- renderTable();renderLearn();renderLog();queue=events;
+function posCell(sym){
+ if(!D||!D.robots)return '–';const parts=[];
+ RB.forEach(r=>{const s=robotStats(r.id);const p=s&&s.positions&&s.positions[sym];if(p)parts.push(`<span style="color:${r.col}">${r.short}</span> ${p.side>0?'Long':'Short'} <span class="${p.pnl>=0?'up':'down'}">${esc((p.pnl>=0?'+':'')+usd(p.pnl))}</span>`)});
+ return parts.length?`<div class="pos">${parts.join('<br>')}</div>`:'–';
 }
-
-/* ---------- öğrenme: ayar ızgarası üzerinde deneme ---------- */
-const GRID=[];[4,8,12].forEach(s=>[16,24,36].forEach(l=>[[30,70],[35,65],[40,60]].forEach(([lo,hi])=>GRID.push({s,l,lo,hi}))));
-function backtest(v,p){
- let eq=1,pos=0,entry=0;const start=Math.max(p.l,15);
- for(let k=start;k<v.length;k++){const px=v[k];
-  if(pos){const mv=pos*(px-entry)/entry;if(mv<=-.02||mv>=.04){eq*=1+3*Math.max(mv,-.02)*.15-.0003*.45;pos=0}}
-  const sg=signal(v.slice(0,k+1),p).sig,want=sg==='AL'?1:sg==='SAT'?-1:0;
-  if(pos&&want===-pos){eq*=1+3*pos*(px-entry)/entry*.15-.0003*.45;pos=0}
-  if(!pos&&want){pos=want;entry=px}}
- if(pos){const px=v[v.length-1];eq*=1+3*pos*(px-entry)/entry*.15}
- return eq-1;
-}
-function learn(a){
- const v=a.series.slice(-200);let best=BASE,bs=-Infinity,base=0;
- for(const p of GRID){const r=backtest(v,p);if(p.s===8&&p.l===24&&p.lo===35)base=r;if(r>bs+1e-9){bs=r;best=p}}
- // çok az fark varsa başlangıç ayarında kal (aşırı uyumu azaltır)
- if(bs-base<.002){best=BASE;bs=base}
- a.p=best;a.bt=bs;
-}
-
-/* ---------- demo hesap ---------- */
-const KEY='sinyalOfisiDemo.v1',LEV=3,FEE=.0005,SL=.02,TP=.04,RISK=.15;
-const fresh0=()=>({cash:100,pos:{},log:[],trust:{},hist:{},cool:{},gen:0,start:Date.now()});
-let acct=fresh0(),live=false;
-
-function save(){try{localStorage.setItem(KEY,JSON.stringify(acct))}catch(e){}}
-const pnlOf=(ps,px)=>ps.side*(px-ps.entry)/ps.entry*ps.margin*LEV;
-function equity(){let e=acct.cash;for(const id in acct.pos){const ps=acct.pos[id],a=state.find(x=>x.id===id);e+=ps.margin+pnlOf(ps,a&&a.price?a.price:ps.entry)}return e}
-const usd=x=>(x<0?'−$':'$')+Math.abs(x).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
-function closePos(a,i,why,ev){
- const ps=acct.pos[a.id],px=a.price,pnl=pnlOf(ps,px),fee=ps.margin*LEV*FEE;
- acct.cash+=ps.margin+pnl-fee;delete acct.pos[a.id];
- const net=pnl-fee-ps.fee,win=net>0;
- const tr=acct.trust[a.id]||1;acct.trust[a.id]=Math.min(1.5,Math.max(.3,tr*(win?1.1:.85)));
- acct.log.unshift({t:Date.now(),sym:a.sym,side:ps.side,entry:ps.entry,exit:px,net,why});acct.log=acct.log.slice(0,40);
- ev.push({i,type:win?'AL':'SAT',text:`${a.sym} kapandı: ${win?'+':''}${usd(net)}`});
-}
-function trade(a,i,ev){
- const ps=acct.pos[a.id];
- if(ps){const mv=ps.side*(a.price-ps.entry)/ps.entry;
-  if(mv<=-SL||mv>=TP){closePos(a,i,mv<0?'Zarar durdur':'Kâr al',ev);(acct.cool||(acct.cool={}))[a.id]=Date.now()+3600e3}
-  else if((a.sig==='AL'&&ps.side<0)||(a.sig==='SAT'&&ps.side>0))closePos(a,i,'Ters sinyal',ev)}
- if(!acct.pos[a.id]&&a.sig!=='BEKLE'&&!((acct.cool||{})[a.id]>Date.now())){
-  const m=Math.min(acct.cash*.98,equity()*RISK*(acct.trust[a.id]||1));
-  if(m>=1){const side=a.sig==='AL'?1:-1,fee=m*LEV*FEE;acct.cash-=m+fee;
-   acct.pos[a.id]={side,entry:a.price,margin:m,fee,at:Date.now()};
-   ev.push({i,type:a.sig,text:`${a.sym}: 3x ${side>0?'long':'short'} açtım · ${usd(m)}`})}}
-}
-function posCell(a){const ps=acct.pos[a.id];if(!ps)return '–';const p=pnlOf(ps,a.price||ps.entry);
- return `<span class="${p>=0?'up':'down'}">${ps.side>0?'Long':'Short'} 3x · ${esc((p>=0?'+':'')+usd(p))}</span>`}
-function renderAcct(){
- const e=equity(),ch=(e-100);$('bal').textContent=usd(e);
- const em=$('pnl');em.textContent=(ch>=0?'+':'')+(ch).toLocaleString('tr-TR',{maximumFractionDigits:2})+'% · '+(ch>=0?'+':'')+usd(ch);em.className=ch>=0?'up':'down';
- const n=Object.keys(acct.pos).length,w=acct.log.filter(x=>x.net>0).length;
- $('openPos').textContent=(n?n+' açık işlem':'Açık işlem yok')+(acct.log.length?` · ${acct.log.length} kapanan, %${Math.round(w/acct.log.length*100)} kazanç`:'');
+function renderRows(){
+ $('rows').innerHTML=state.map((a,i)=>`<tr tabindex="0" data-i="${i}"><td class="name"><b>${esc(a.sym)}</b><span>${esc(a.name)}</span></td><td class="num">${esc(a.price?fmt(a.price):'–')}</td><td class="num ${a.ch>=0?'up':'down'}">${esc(pct(a.ch))}</td><td>${a.regime?`<span class="rg rg-${esc(a.regime)}">${esc(RGN[a.regime]||a.regime)} · ADX ${esc(Math.round(a.adx))}</span>`:'–'}</td><td><span class="tag t-${esc(a.sig)}">${esc(a.sig)}</span></td><td>${posCell(a.sym)}</td><td class="why">${esc(a.why)}</td></tr>`).join('');
 }
 function renderLog(){
- const L=acct.log.slice(0,12);$('logEmpty').style.display=L.length?'none':'';
- $('log').innerHTML=L.map(x=>`<tr><td>${esc(new Date(x.t).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</td><td>${esc(x.sym)}</td><td>${x.side>0?'Long':'Short'}</td><td class="num">${esc(fmt(x.entry))} → ${esc(fmt(x.exit))}</td><td class="num ${x.net>=0?'up':'down'}">${esc((x.net>=0?'+':'')+usd(x.net))}</td><td>${esc(x.why)}</td></tr>`).join('');
+ const all=[];(D.robots||[]).forEach(r=>(r.log||[]).forEach(x=>all.push({...x,rb:RB.find(q=>q.id===r.id)})));
+ all.sort((a,b)=>new Date(b.t)-new Date(a.t));const L=all.slice(0,14);
+ $('logEmpty').style.display=L.length?'none':'';
+ $('log').innerHTML=L.map(x=>`<tr><td>${esc(new Date(x.t).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</td><td style="color:${x.rb?x.rb.col:''}">${esc(x.rb?x.rb.name:'')}</td><td>${esc(x.sym)}</td><td>${x.side>0?'Long':'Short'}</td><td class="num">${esc(fmt(x.entry))} → ${esc(fmt(x.exit))}</td><td class="num ${x.net>=0?'up':'down'}">${esc((x.net>=0?'+':'')+usd(x.net))}</td><td>${esc(x.why)}</td></tr>`).join('');
 }
 function renderLearn(){
- $('learn').innerHTML=state.map(a=>{const p=a.p||BASE,tr=acct.trust[a.id]||1;return `<tr><td>${esc(a.sym)}</td><td>${p.s} / ${p.l}</td><td>${p.lo} / ${p.hi}</td><td class="num ${(a.bt||0)>=0?'up':'down'}">${esc(pct((a.bt||0)*100))}</td><td class="num">${esc(tr.toFixed(2).replace('.',','))}x</td></tr>`}).join('');
- $('learnSum').textContent=`Her fiyat güncellemesinde ${GRID.length} farklı ayarı biriken fiyat geçmişinde dener ve her varlık için en iyisini seçer. Kapanan işlemlerin sonucuna göre her varlığa ne kadar güveneceğini de ayarlar. Şimdiye kadar ${acct.gen} öğrenme turu yapıldı.`;
+ $('learn').innerHTML=state.map(a=>{const L=a.learn||{};return `<tr><td>${esc(a.sym)}</td><td class="num">${esc(L.al!=null?'+'+L.al:'–')}</td><td class="num">${esc(L.sat!=null?L.sat:'–')}</td><td class="num">${esc(L.stop_atr!=null?String(L.stop_atr).replace('.',',')+'x':'–')}</td><td class="num ${(L.bt||0)>=0?'up':'down'}">${esc(L.bt!=null?pct(L.bt):'–')}</td></tr>`}).join('');
+ const st=D.start?new Date(D.start).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'';
+ $('learnSum').textContent=`Bot ${st} tarihinden beri çalışıyor ve ${D.gen||0} öğrenme turu yaptı. Her turda 27 ayarı son 400 saatlik mumda dener; üç robot da aynı öğrenilmiş ayarı kullanır. Getiri 3x için hesaplanır.`;
 }
-
-fresh='Sunucudan ilk veri bekleniyor.';
-renderTable();
-
-if(ok){setMood('BEKLE');resize();clock.start();requestAnimationFrame(tick)}
-else{stage.insertAdjacentHTML('beforeend','<p class="err" style="position:absolute;left:5vw;bottom:24px">3B kütüphanesi yüklenemedi; sinyaller aşağıdaki tabloda.</p>')}
-
-const ID={};state.forEach(a=>ID[a.sym]=a.id);
-let prevPos=null,prevTop=null;
-function renderLearnS(d){
- $('learn').innerHTML=state.map(a=>{const L=a.learn||{},tr=acct.trust[a.id]||1;return `<tr><td>${esc(a.sym)}</td><td class="num">${esc(L.al!=null?'+'+L.al:'–')}</td><td class="num">${esc(L.sat!=null?L.sat:'–')}</td><td class="num">${esc(L.stop_atr!=null?String(L.stop_atr).replace('.',',')+'x':'–')}</td><td class="num ${(L.bt||0)>=0?'up':'down'}">${esc(L.bt!=null?pct(L.bt):'–')}</td><td class="num">${esc(tr.toFixed(2).replace('.',','))}x</td></tr>`}).join('');
- const st=d&&d.start?new Date(d.start).toLocaleString('tr-TR',{day:'2-digit',month:'long',hour:'2-digit',minute:'2-digit'}):'';
- $('learnSum').textContent=`Bot ${st} tarihinden beri çalışıyor ve ${acct.gen} öğrenme turu yaptı. Her turda 27 ayarı son 400 saatlik mumda dener; tabloda her varlık için seçtiği ayar var.`;
+/* karne grafiği */
+const svg=$('svg');
+function drawChart(){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const rows=(D&&Array.isArray(D.hist)?D.hist:[]).filter(r=>Array.isArray(r)&&r.length>=5);
+ const cols=[...RB.map(r=>r.col),'#f2c94c'];
+ $('legend').innerHTML=RB.map(r=>`<span><i style="background:${r.col}"></i>${esc(r.name)} ${r.lev}x</span>`).join('')+'<span><i style="background:repeating-linear-gradient(90deg,#f2c94c 0 5px,transparent 5px 8px)"></i>BTC al-tut</span><span><i style="background:#8fb1b9;height:1px"></i>100 $ başlangıç</span>';
+ if(rows.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" fill="#8fb1b9" font-size="15" text-anchor="middle">Grafik birkaç dakika içinde dolmaya başlar</text>`;return}
+ const narrow=W<520,L=narrow?44:60,R=narrow?10:18,Tp=12,B=narrow?24:30;
+ const t0=rows[0][0],t1=rows[rows.length-1][0];let lo=100,hi=100;
+ rows.forEach(r=>{for(let k=1;k<5;k++)if(r[k]!=null){lo=Math.min(lo,r[k]);hi=Math.max(hi,r[k])}});
+ const pad=Math.max(1,(hi-lo)*.12);lo-=pad;hi+=pad;
+ const X=t=>L+(t-t0)/(t1-t0||1)*(W-L-R),Y=v=>Tp+(hi-v)/(hi-lo)*(H-Tp-B);
+ let s='';const ticks=4;
+ for(let k=0;k<=ticks;k++){const v=lo+(hi-lo)*k/ticks,y=Y(v);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#1b3d46"/><text x="${L-8}" y="${y+4}" fill="#8fb1b9" font-size="12" text-anchor="end" font-family="JetBrains Mono,monospace">$${Math.round(v)}</text>`}
+ s+=`<line x1="${L}" x2="${W-R}" y1="${Y(100)}" y2="${Y(100)}" stroke="#8fb1b9" stroke-width="1" opacity=".7"/>`;
+ const f=t=>new Date(t*1000).toLocaleString('tr-TR',narrow?{day:'2-digit',month:'2-digit'}:{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+ s+=`<text x="${L}" y="${H-6}" fill="#8fb1b9" font-size="12">${esc(f(t0))}</text><text x="${W-R}" y="${H-6}" fill="#8fb1b9" font-size="12" text-anchor="end">${esc(f(t1))}</text>`;
+ for(let k=4;k>=1;k--){let d='';rows.forEach(r=>{if(r[k]==null)return;d+=(d?'L':'M')+X(r[0]).toFixed(1)+','+Y(r[k]).toFixed(1)});
+  s+=`<path d="${d}" fill="none" stroke="${cols[k-1]}" stroke-width="${k===4?2:2.5}" ${k===4?'stroke-dasharray="6 4"':''} stroke-linejoin="round"/>`;
+  const last=rows[rows.length-1];if(last[k]!=null)s+=`<circle cx="${X(last[0])}" cy="${Y(last[k])}" r="4" fill="${cols[k-1]}"/>`}
+ svg.innerHTML=s;
 }
+const cro=new ResizeObserver(drawChart);cro.observe($('chart'));
+
+$('rows').addEventListener('click',e=>{const r=e.target.closest('tr');if(r){act({i:+r.dataset.i,r:-1});scanT=3}});
+$('rows').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const r=e.target.closest('tr');if(r){e.preventDefault();act({i:+r.dataset.i,r:-1});scanT=3}}});
+
+/* ---------- sunucu verisi ---------- */
+let prev=null;
 function applyServer(d){
- const ev=[];
- acct.cash=+d.cash||0;acct.gen=d.gen||0;acct.log=Array.isArray(d.log)?d.log:[];acct.trust={};
- for(const k in d.trust||{})if(ID[k])acct.trust[ID[k]]=+d.trust[k];
- const np={};for(const k in d.positions||{})if(ID[k])np[ID[k]]=d.positions[k];
+ if(!d||!Array.isArray(d.robots))return;
+ const ev=[],first=!prev;
  (d.assets||[]).forEach(x=>{const i=state.findIndex(a=>a.sym===x.sym);if(i<0)return;const a=state[i];
   const h=Array.isArray(x.history)?x.history.map(Number):[];const px=Number(x.price)||h[h.length-1]||0;
   if(!px){a.why=x.error?'Veri hatası: '+x.error:'Veri bekleniyor';return}
   a.price=px;a.series=[...h,px];a.ch=h.length>24?(px/h[h.length-24]-1)*100:0;
-  const prev=a.sig;a.sig=['AL','SAT','BEKLE'].includes(x.signal)?x.signal:'BEKLE';a.rsi=Number(x.rsi)||50;
-  a.why=(Array.isArray(x.reasons)?x.reasons:[]).join('; ')+(x.score!=null?` (puan ${x.score>0?'+':''}${x.score})`:'');a.learn=x.learn;
-  if(prevPos&&prev!==a.sig)ev.push({i});if(ok)drawScreen(i)});
- if(prevPos){
-  for(const id in np)if(!prevPos[id]){const i=state.findIndex(a=>a.id===id);const p=np[id];ev.push({i,type:p.side>0?'AL':'SAT',text:`${state[i].sym}: 3x ${p.side>0?'long':'short'} açtım · ${usd(+p.margin)}`})}
-  for(const x of acct.log){if(x.t+x.sym===prevTop)break;const i=state.findIndex(a=>a.sym===x.sym);if(i>=0)ev.push({i,type:x.net>0?'AL':'SAT',text:`${x.sym} kapandı: ${x.net>0?'+':''}${usd(+x.net)}`})}
- }else ev.push(...state.map((a,i)=>({i})));
- acct.pos=np;prevPos=np;prevTop=acct.log[0]?acct.log[0].t+acct.log[0].sym:'';
+  const was=a.sig;a.sig=['AL','SAT','BEKLE'].includes(x.signal)?x.signal:'BEKLE';a.regime=x.regime||'';a.adx=+x.adx||0;
+  a.why=(Array.isArray(x.reasons)?x.reasons:[]).join('; ')+(x.score!=null&&x.regime!=='YATAY'?` (puan ${x.score>0?'+':''}${x.score})`:'');a.learn=x.learn;
+  if(!first&&was!==a.sig)ev.push({i,r:-1});drawScreen(i)});
+ if(!first){
+  d.robots.forEach(r=>{const ri=RB.findIndex(q=>q.id===r.id),pr=prev.robots.find(q=>q.id===r.id);if(ri<0||!pr)return;
+   for(const sym in r.positions||{})if(!(pr.positions||{})[sym]){const p=r.positions[sym],i=state.findIndex(a=>a.sym===sym);if(i>=0)ev.push({i,r:ri,type:p.side>0?'AL':'SAT',text:`${RB[ri].name}: ${sym} ${RB[ri].lev}x ${p.side>0?'long':'short'} açtım`})}
+   const top=pr.log&&pr.log[0]?pr.log[0].t+pr.log[0].sym:'';
+   for(const x of r.log||[]){if(x.t+x.sym===top)break;const i=state.findIndex(a=>a.sym===x.sym);if(i>=0)ev.push({i,r:ri,type:x.net>0?'AL':'SAT',text:`${RB[ri].name}: ${x.sym} kapandı ${x.net>0?'+':''}${usd(x.net)}`})}});
+  if(prev.leader&&d.leader!==prev.leader){const ri=RB.findIndex(q=>q.id===d.leader);if(ri>=0)ev.push({i:Math.max(0,focus),r:ri,type:'AL',text:`${RB[ri].name} öne geçti!`})}
+ }else{ev.push(...state.map((a,i)=>({i,r:-1})))}
+ D=d;prev=d;
  const at=d.updated_at?new Date(d.updated_at):null,old=at&&Date.now()-at>5*60e3;
  const hm=at?at.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'–';
- fresh='Sunucudaki botun son güncellemesi: '+hm+'.';
+ $('fresh').textContent='Sunucudaki botun son güncellemesi: '+hm+'.';
  $('dot').classList.toggle('live',!old);$('stat').textContent=old?'Bot '+hm+' saatinden beri sessiz':'Canlı · '+hm;
- renderTable();renderLog();renderLearnS(d);if(ev.length)queue=ev;
+ const lr=RB.find(r=>r.id===d.leader);
+ if(lr){const s=robotStats(lr.id).stats;$('headline').textContent=`${lr.name} robot ${usd(s.equity)} ile önde`}
+ renderBoard();renderCard();renderRows();renderLog();renderLearn();drawChart();
+ if(ev.length)queue=ev.slice(0,8);
 }
 async function poll(){try{const r=await fetch('state.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;applyServer(await r.json())}catch(e){$('dot').classList.remove('live');$('stat').textContent='Sunucuya ulaşılamadı, tekrar deneniyor'}}
+
+renderBoard();renderRows();
+if(ok){resize();clock.start();requestAnimationFrame(tick);document.fonts&&document.fonts.ready.then(()=>state.forEach((a,i)=>drawScreen(i)))}
+else stage.insertAdjacentHTML('beforeend','<p style="position:absolute;left:5vw;bottom:24px;color:#ff5d6c">3B kütüphanesi yüklenemedi; bilgiler aşağıda.</p>');
 poll();setInterval(poll,20000);
 }
 </script>
