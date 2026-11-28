@@ -11,5 +11,7 @@ curl -fsSL https://raw.githubusercontent.com/simsekhmza/sinyal-ofisi/main/instal
 
 - `demo.py`: her dakika fiyat kontrolü, her saat sinyal ve öğrenme. Durumu `web/state.json` dosyasına yazar.
 - `bot.py`: sinyal kuralları (trend, MACD, RSI, Bollinger, hacim).
+- `ml.py`: LightGBM modeli. 26 coinin ~7 aylık saatlik verisiyle her gün yeniden eğitilir, son 30 günde dürüst test edilir.
+- `haber.py`: Korku ve Açgözlülük Endeksi, CoinDesk ve Cointelegraph başlıkları (anahtarsız).
 - `web/index.html`: 3B ofis, `http://SUNUCU:8090`.
 - Servisler: `sinyal-ofisi-bot`, `sinyal-ofisi-web`. Kaldırmak için: `systemctl disable --now sinyal-ofisi-bot sinyal-ofisi-web && rm -rf /opt/sinyal-ofisi /etc/systemd/system/sinyal-ofisi-*.service`

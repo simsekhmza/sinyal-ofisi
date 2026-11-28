@@ -67,6 +67,14 @@ td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .note{font-size:13px;color:var(--mute);margin-top:24px}
 .empty{color:var(--mute);font-size:14px}
 .scroll{overflow-x:auto}
+.mlp{display:block;font:500 12px "JetBrains Mono",monospace;color:var(--mute);margin-top:4px;white-space:nowrap}.mlp.on{color:var(--ink)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:15px;margin:0 0 18px}.kv dt{color:var(--mute)}.kv dd{margin:0;font-family:"JetBrains Mono",monospace}
+.bars{display:grid;gap:6px;margin-top:8px}.bar{display:grid;grid-template-columns:minmax(0,13em) 1fr 3.5em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:10px;border-radius:5px;background:var(--r0)}.bar b{font:500 13px "JetBrains Mono",monospace;text-align:right;font-weight:500}
+.fg{display:flex;align-items:baseline;gap:14px;margin:4px 0 14px}.fg b{font:600 52px/1 "JetBrains Mono",monospace}.fg span{font-size:18px}
+.news{list-style:none;margin:0;padding:0;display:grid;gap:10px}.news li{display:grid;grid-template-columns:10px 1fr;gap:10px;font-size:15px;line-height:1.4}
+.news .d{width:10px;height:10px;border-radius:50%;margin-top:6px}.news small{display:block;color:var(--mute);font-size:13px}.news a{color:var(--ink)}
+.chip{display:inline-block;font:500 12px "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;color:var(--mute)}
 tr.sep td{padding:22px 10px 8px;font-weight:600;font-size:17px;color:var(--ink);border-bottom:1px solid var(--line);cursor:default}
 tr.sep td span{font-weight:400;font-size:14px;color:var(--mute);margin-left:8px}
 @media(max-width:600px){.stage{height:66vh}.board{min-width:0;width:100%}.status{display:none}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.hint{display:none}}
@@ -110,6 +118,24 @@ tr.sep td span{font-weight:400;font-size:14px;color:var(--mute);margin-left:8px}
 <section class="band" style="padding-top:0">
   <div class="wrap grid2">
     <div>
+      <h2 class="s">Makine öğrenmesi modeli</h2>
+      <p class="sub">Her coin için “önümüzdeki 4 saatte yükselir mi” olasılığını tahmin eder. Her gün yeniden eğitilir; son 30 gün eğitime hiç girmez ve dürüst test için kullanılır.</p>
+      <dl class="kv" id="mlkv"><dt>Durum</dt><dd>İlk eğitim bekleniyor</dd></dl>
+      <h3 style="font-size:16px;margin:0">Model en çok neye bakıyor</h3>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div>
+      <h2 class="s">Piyasa nabzı</h2>
+      <p class="sub">Korku ve Açgözlülük Endeksi ile CoinDesk ve Cointelegraph'ın son 24 saatlik başlıkları. Bir coin hakkında belirgin olumsuz haber varsa robotlar alım yapmaz, olumluysa açığa satmaz.</p>
+      <div class="fg" id="fg"><b>–</b><span>Endeks bekleniyor</span></div>
+      <ul class="news" id="news"></ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap grid2">
+    <div>
       <h2 class="s">İşlem günlüğü</h2>
       <p class="sub">Üç robotun kapanan son işlemleri. Ücret her açılış ve kapanışta işlem büyüklüğünün %0,05'i.</p>
       <table class="stack"><thead><tr><th>Zaman</th><th>Robot</th><th>Varlık</th><th>Yön</th><th class="num">Giriş → Çıkış</th><th class="num">Sonuç</th><th>Neden</th></tr></thead><tbody id="log"></tbody></table>
@@ -118,7 +144,7 @@ tr.sep td span{font-weight:400;font-size:14px;color:var(--mute);margin-left:8px}
     <div>
       <h2 class="s">Robotlar ne öğrendi</h2>
       <p class="sub" id="learnSum"></p>
-      <table class="stack"><thead><tr><th>Varlık</th><th class="num">AL eşiği</th><th class="num">SAT eşiği</th><th class="num">Stop (ATR)</th><th class="num">Denemede getiri</th></tr></thead><tbody id="learn"></tbody></table>
+      <table class="stack"><thead><tr><th>Varlık</th><th class="num">Eşikler</th><th class="num">Model isabeti</th><th>En iyi kurulum</th><th>En zayıf kurulum</th></tr></thead><tbody id="learn"></tbody></table>
     </div>
   </div>
 </section>
@@ -131,6 +157,8 @@ tr.sep td span{font-weight:400;font-size:14px;color:var(--mute);margin-left:8px}
       <div><h3>Piyasa havası</h3><p>ADX göstergesi 25'in üstündeyse piyasa trendde, 20'nin altındaysa yatay, arası kararsız sayılır. Her havada farklı strateji kullanılır.</p></div>
       <div><h3>Trendde</h3><p>Trend takibi: fiyat ve 50 saatlik ortalama 200 saatliğin üstünde mi (±2), MACD (±1), RSI uç değerleri (±1), Bollinger (±1), hacim (±1). Puan AL eşiğine ulaşırsa long, SAT eşiğine inerse short. Kâr al, stop mesafesinin 2 katında.</p></div>
       <div><h3>Yatayda</h3><p>Ortalamaya dönüş: fiyat alt Bollinger bandında ve RSI 35'in altındaysa long, üst bantta ve RSI 65'in üstündeyse short. Kâr al, stop mesafesi kadar uzakta. Kararsız havada trend kuralı bir puan daha sıkı uygulanır.</p></div>
+      <div><h3>Makine öğrenmesi</h3><p>Model bir coinde testte tuttuysa kurala katılmadığında işlemi iptal eder (olasılık %45 altı alımda, %55 üstü satışta), çok emin olduğunda (%62 üstü ya da %38 altı) kural beklese bile işlem açar. Testte tutmayan coinde sadece kurallar çalışır.</p></div>
+      <div><h3>Ders defteri ve haberler</h3><p>Her coinin her kurulumu için kazanma oranı tutulur; kötü kurulum atlanır, iyi kuruluma daha çok teminat konur. Bir coin hakkında en az iki belirgin olumsuz başlık varsa alım, olumlu başlık varsa açığa satış ertelenir.</p></div>
       <div><h3>Risk ve öğrenme</h3><p>Her işleme bakiyenin %8'i kadar teminat (26 varlık olduğu için); kaybettiren varlıkta daha az. Stop ATR'nin birkaç katı (en fazla %10). Her saat 27 ayar son 400 saatlik mumda denenir, en iyisi seçilir. 5x robot fiyat %18 ters giderse tasfiye olur.</p></div>
     </div>
     <p class="note">Bakiyeler sahte paradır; gerçek borsada hiçbir işlem açılmaz. Bot sunucuda 7/24 çalışır. Yatırım tavsiyesi değildir.</p>
@@ -358,7 +386,7 @@ function posCell(sym){
  return parts.length?`<div class="pos">${parts.join('<br>')}</div>`:'–';
 }
 function renderRows(){
- const row=(a,i)=>`<tr tabindex="0" data-i="${i}"><td class="name"><b>${esc(a.sym)}</b><span>${a.rank?'#'+esc(a.rank)+' · ':''}${esc(a.name)}</span></td><td class="num">${esc(a.price?fmt(a.price):'–')}</td><td class="num ${a.ch>=0?'up':'down'}">${esc(pct(a.ch))}</td><td>${a.regime?`<span class="rg rg-${esc(a.regime)}">${esc(RGN[a.regime]||a.regime)} · ADX ${esc(Math.round(a.adx))}</span>`:'–'}</td><td><span class="tag t-${esc(a.sig)}">${esc(a.sig)}</span></td><td>${posCell(a.sym)}</td><td class="why">${esc(a.why)}</td></tr>`;
+ const row=(a,i)=>`<tr tabindex="0" data-i="${i}"><td class="name"><b>${esc(a.sym)}</b><span>${a.rank?'#'+esc(a.rank)+' · ':''}${esc(a.name)}</span></td><td class="num">${esc(a.price?fmt(a.price):'–')}</td><td class="num ${a.ch>=0?'up':'down'}">${esc(pct(a.ch))}</td><td>${a.regime?`<span class="rg rg-${esc(a.regime)}">${esc(RGN[a.regime]||a.regime)} · ADX ${esc(Math.round(a.adx))}</span>`:'–'}</td><td><span class="tag t-${esc(a.sig)}">${esc(a.sig)}</span>${a.p!=null?`<span class="mlp ${a.mlOn?'on':''}">Model %${esc(Math.round(a.p*100))}↑${a.mlOn?'':' (pasif)'}</span>`:''}${a.rule!=null&&a.rule!==(a.sig==='AL'?1:a.sig==='SAT'?-1:0)?`<span class="mlp">Kural: ${a.rule>0?'AL':a.rule<0?'SAT':'BEKLE'}</span>`:''}</td><td>${posCell(a.sym)}</td><td class="why">${esc(a.why)}</td></tr>`;
  $('rows').innerHTML=state.map((a,i)=>row(a,i)).join('')+(extra.length?`<tr class="sep"><td colspan="7">Piyasa değeri en yüksek 20 coin<span>Binance'te işlem gören, stablecoin hariç</span></td></tr>`+extra.map(a=>row(a,WALL)).join(''):'');
 }
 function renderLog(){
@@ -367,10 +395,40 @@ function renderLog(){
  $('logEmpty').style.display=L.length?'none':'';
  $('log').innerHTML=L.map(x=>`<tr><td>${esc(new Date(x.t).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</td><td style="color:${x.rb?x.rb.col:''}">${esc(x.rb?x.rb.name:'')}</td><td>${esc(x.sym)}</td><td>${x.side>0?'Long':'Short'}</td><td class="num">${esc(fmt(x.entry))} → ${esc(fmt(x.exit))}</td><td class="num ${x.net>=0?'up':'down'}">${esc((x.net>=0?'+':'')+usd(x.net))}</td><td>${esc(x.why)}</td></tr>`).join('');
 }
+const HV={TREND:'trend',YATAY:'yatay',KARARSIZ:'kararsız'};
+function setupTxt(key,x){const [m,y]=key.split('_');return `${HV[m]||m} ${y==='L'?'long':'short'} · ${x.w}/${x.n}`}
 function renderLearn(){
- $('learn').innerHTML=[...state,...extra].map(a=>{const L=a.learn||{};return `<tr><td>${esc(a.sym)}</td><td class="num">${esc(L.al!=null?'+'+L.al:'–')}</td><td class="num">${esc(L.sat!=null?L.sat:'–')}</td><td class="num">${esc(L.stop_atr!=null?String(L.stop_atr).replace('.',',')+'x':'–')}</td><td class="num ${(L.bt||0)>=0?'up':'down'}">${esc(L.bt!=null?pct(L.bt):'–')}</td></tr>`}).join('');
+ const mc=(D.model&&D.model.coinler)||{};
+ $('learn').innerHTML=[...state,...extra].map(a=>{const L=a.learn||{},c=mc[a.sym+'USDT']||mc[a.sym==='ALTIN'?'XAUUSDT':a.sym==='GÜMÜŞ'?'XAGUSDT':'']||null;
+  const ls=Object.entries(a.lessons||{}).filter(([k,x])=>x.n>=4).map(([k,x])=>({k,x,o:x.w/x.n})).sort((p,q)=>q.o-p.o);
+  const best=ls[0],worst=ls.length>1?ls[ls.length-1]:null;
+  return `<tr><td>${esc(a.sym)}</td><td class="num">${esc(L.al!=null?'+'+L.al+' / '+L.sat:'–')}</td><td class="num">${c&&c.isabet!=null?`<span class="${c.kullan?'up':''}">%${esc(Math.round(c.isabet*100))}</span>${c.kullan?'':' <span style="color:var(--mute)">pasif</span>'}`:'–'}</td><td>${best?`<span class="up">${esc(setupTxt(best.k,best.x))}</span>`:'–'}</td><td>${worst?`<span class="down">${esc(setupTxt(worst.k,worst.x))}</span>`:'–'}</td></tr>`}).join('');
  const st=D.start?new Date(D.start).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'';
- $('learnSum').textContent=`Bot ${st} tarihinden beri çalışıyor ve ${D.gen||0} öğrenme turu yaptı. Her turda 27 ayarı 26 varlığın her birinde son 400 saatlik mumda dener; üç robot da aynı öğrenilmiş ayarı kullanır. Getiri 3x için hesaplanır.`;
+ $('learnSum').textContent=`Bot ${st} tarihinden beri çalışıyor ve ${D.gen||0} öğrenme turu yaptı. Her coin için kural eşiklerini her saat yeniden seçer, kurulumların (piyasa havası ve yön) kaç işlemde kazandırdığını not eder: canlı işlemler iki kat sayılır. Kazanma oranı %35'in altındaki kurulumu atlar, %60'ın üstündekine daha çok teminat koyar.`;
+}
+function renderBrain(){
+ const M=D.model;
+ if(M&&M.test){const t=M.test,n=Object.values(M.coinler||{}).filter(c=>c.kullan).length,tot=Object.keys(M.kimlik||{}).length;
+  const rows=[['Son eğitim',new Date(M.egitim_zamani).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})],
+   ['Veri',`${(+M.satir).toLocaleString('tr-TR')} saatlik mum, ${tot} coin`],
+   ['Test (son 30 gün) doğruluk',`%${(t.dogruluk*100).toFixed(1).replace('.',',')} (yazı tura %${(Math.max(t.taban,1-t.taban)*100).toFixed(1).replace('.',',')})`],
+   ['Test AUC',t.auc!=null?t.auc.toFixed(3).replace('.',',')+' (0,5 = rastgele)':'–'],
+   ['Emin olduğu tahminler',t.emin_n?`${t.emin_n} tahminin %${(t.emin_isabet*100).toFixed(1).replace('.',',')}'i doğru`:'–'],
+   ['Bu tahminlerde ort. 4 saatlik getiri',t.emin_getiri!=null?pct(t.emin_getiri*100):'–'],
+   ['Kullanıldığı coin',`${n} / ${tot} (testte tutanlar)`]];
+  $('mlkv').innerHTML=rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  const top=(M.onem||[]).slice(0,8),mx=top.length?top[0].pay:1;
+  $('bars').innerHTML=top.map(o=>`<div class="bar"><span>${esc(o.ad)}</span><i style="width:${Math.max(2,o.pay/mx*100)}%"></i><b>%${esc(Math.round(o.pay*100))}</b></div>`).join('');
+ }
+ const P=D.pulse;
+ if(P){const f=P.korku;
+  if(f){const c=f.value<25?'var(--sell)':f.value<45?'#ff9a5c':f.value<55?'var(--hold)':f.value<75?'#9be7c4':'var(--buy)';
+   $('fg').innerHTML=`<b style="color:${c}">${esc(f.value)}</b><span>${esc(f.label)}${f.prev!=null?` <span style="color:var(--mute);font-size:14px">dün ${esc(f.prev)}</span>`:''}</span>`}
+  const L=(P.basliklar||[]).slice(0,8);
+  $('news').innerHTML=L.length?L.map(n=>{const c=n.skor>0.1?'var(--buy)':n.skor<-0.1?'var(--sell)':'var(--mute)';
+   const title=n.link&&/^https:\/\//.test(n.link)?`<a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.baslik)}</a>`:esc(n.baslik);
+   return `<li><span class="d" style="background:${c}"></span><span>${title}${(n.coinler||[]).map(x=>`<span class="chip">${esc(x)}</span>`).join('')}<small>${esc(n.kaynak)} · ${esc(new Date(n.t*1000).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}))}</small></span></li>`}).join(''):'<li class="empty">Başlık bekleniyor</li>';
+ }
 }
 /* karne grafiği */
 const svg=$('svg');
@@ -416,7 +474,7 @@ function applyServer(d){
   if(!px){a.why=x.error?'Veri hatası: '+x.error:'Veri bekleniyor';return}
   a.price=px;a.series=[...h,px];a.ch=h.length>24?(px/h[h.length-24]-1)*100:0;
   const was=a.sig;a.sig=['AL','SAT','BEKLE'].includes(x.signal)?x.signal:'BEKLE';a.regime=x.regime||'';a.adx=+x.adx||0;
-  a.why=(Array.isArray(x.reasons)?x.reasons:[]).join('; ')+(x.score!=null&&x.regime!=='YATAY'?` (puan ${x.score>0?'+':''}${x.score})`:'');a.learn=x.learn;
+  a.why=(Array.isArray(x.reasons)?x.reasons:[]).join('; ')+(x.score!=null&&x.regime!=='YATAY'?` (puan ${x.score>0?'+':''}${x.score})`:'');a.learn=x.learn;a.p=x.p_up;a.mlOn=!!x.ml_on;a.rule=x.rule;a.lessons=x.lessons||{};
   if(!first&&was!==a.sig)ev.push({i,r:-1,text:i===WALL?`${a.sym}: ${a.sig}`:undefined});if(i!==WALL)drawScreen(i)});
  extra=nx;drawWall();
  if(!first){
@@ -433,7 +491,7 @@ function applyServer(d){
  $('dot').classList.toggle('live',!old);$('stat').textContent=old?'Bot '+hm+' saatinden beri sessiz':'Canlı · '+hm;
  const lr=RB.find(r=>r.id===d.leader);
  if(lr){const s=robotStats(lr.id).stats;$('headline').textContent=`${lr.name} robot ${usd(s.equity)} ile önde`}
- renderBoard();renderCard();renderRows();renderLog();renderLearn();drawChart();
+ renderBoard();renderCard();renderRows();renderLog();renderLearn();renderBrain();drawChart();
  if(ev.length)queue=ev.slice(0,8);
 }
 async function poll(){try{const r=await fetch('state.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;applyServer(await r.json())}catch(e){$('dot').classList.remove('live');$('stat').textContent='Sunucuya ulaşılamadı, tekrar deneniyor'}}

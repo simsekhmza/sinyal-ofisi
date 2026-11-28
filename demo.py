@@ -16,6 +16,8 @@ from datetime import datetime, timezone
 import numpy as np
 import requests
 import bot
+import ml
+import haber
 
 KOK = os.path.dirname(os.path.abspath(__file__))
 ESKI_HESAP = os.path.join(KOK, "data", "account.json")
@@ -129,8 +131,8 @@ def kapat(h, s, px, neden, lev):
     if neden in ("Zarar durdur", "Kâr al", "Tasfiye"): h["cool"][s] = time.time() + 3600
 
 
-def ac(h, s, yon, px, mesafe, tp_kat, mod, lev, fiyatlar):
-    m = min(h["cash"] * 0.98, ozkaynak(h, fiyatlar, lev) * RISK * h["trust"].get(s, 1.0))
+def ac(h, s, yon, px, mesafe, tp_kat, mod, lev, fiyatlar, kat=1.0):
+    m = min(h["cash"] * 0.98, ozkaynak(h, fiyatlar, lev) * RISK * h["trust"].get(s, 1.0) * kat)
     if m < 1: return
     ucret = m * lev * FEE; h["cash"] -= m + ucret
     h["pos"][s] = {"side": yon, "entry": px, "margin": m, "fee": ucret, "at": simdi(), "mode": mod,
@@ -138,17 +140,7 @@ def ac(h, s, yon, px, mesafe, tp_kat, mod, lev, fiyatlar):
 
 
 # ---------------------------------------------------------------- piyasa havasi
-def adx(d, n=14):
-    h, l, c = d["high"], d["low"], d["close"]
-    yukari, asagi = h.diff(), -l.diff()
-    pdm = ((yukari > asagi) & (yukari > 0)) * yukari
-    mdm = ((asagi > yukari) & (asagi > 0)) * asagi
-    tr = np.maximum(h - l, np.maximum((h - c.shift()).abs(), (l - c.shift()).abs()))
-    atr = tr.ewm(alpha=1 / n, adjust=False).mean()
-    pdi = 100 * pdm.ewm(alpha=1 / n, adjust=False).mean() / atr
-    mdi = 100 * mdm.ewm(alpha=1 / n, adjust=False).mean() / atr
-    dx = 100 * (pdi - mdi).abs() / (pdi + mdi).replace(0, np.nan)
-    return dx.ewm(alpha=1 / n, adjust=False).mean()
+adx = ml.adx
 
 
 def rejim(a): return "TREND" if a > 25 else "YATAY" if a < 20 else "KARARSIZ"
@@ -183,15 +175,71 @@ def geri_test(d, skor, rej, yat, al, sat, st, lev=3):
     return eq - 1
 
 
+# ---------------------------------------------------------------- ders defteri
+def ders_gecmis(d, skor, rej, yat, al, sat, st):
+    """Son 600 saatte kurallarla acilacak islemleri simule eder; her (hava, yon) kurulumu icin sonuc tutar."""
+    c, a = d["close"].values, d["atr"].values; yon, giris, stop, tp, mod = 0, 0, 0, 0, ""; out = {}
+    def yaz_(px):
+        r = yon * (px - giris) / giris; key = f"{mod}_{'L' if yon > 0 else 'S'}"
+        x = out.setdefault(key, {"n": 0, "w": 0, "r": 0.0}); x["n"] += 1; x["w"] += int(r > 0.001); x["r"] += r
+    for k in range(max(0, len(c) - 600), len(c)):
+        px = c[k]
+        if yon and ((yon > 0 and (px <= stop or px >= tp)) or (yon < 0 and (px >= stop or px <= tp))): yaz_(px); yon = 0
+        i = isaret(k, al, sat, skor, rej, yat)
+        if yon and i == -yon: yaz_(px); yon = 0
+        if not yon and i:
+            yon, giris, mod = i, px, rej[k]; m = min(st * a[k] / px, 0.10); kat = 1 if rej[k] == "YATAY" else 2
+            stop, tp = px * (1 - yon * m), px * (1 + yon * kat * m)
+    return out
+
+
+def ders_canli(k, sym):
+    out = {}
+    for x in k["robots"]["dengeli"]["log"]:
+        if x.get("sym") != sym or not x.get("mode"): continue
+        key = f"{x['mode']}_{'L' if x['side'] > 0 else 'S'}"
+        r = x["net"]; o = out.setdefault(key, {"n": 0, "w": 0, "r": 0.0}); o["n"] += 1; o["w"] += int(r > 0); o["r"] += r
+    return out
+
+
+HAVA = {"TREND": "trendde", "YATAY": "yatayda", "KARARSIZ": "kararsız havada"}
+
+
+def ders_metni(key, n, w):
+    mod, y = key.split("_"); return f"{HAVA.get(mod, mod)} {'long' if y == 'L' else 'short'}: {n} işlemden {w} kazanç"
+
+
+def ders_karar(gecmis, canli, mod, yon):
+    """Canli islemler 2 kat agirlikli. Cok kotu kurulumu engeller, iyi kurulumda teminati artirir."""
+    key = f"{mod}_{'L' if yon > 0 else 'S'}"
+    g, c = gecmis.get(key, {}), canli.get(key, {})
+    n = g.get("n", 0) + 2 * c.get("n", 0); w = g.get("w", 0) + 2 * c.get("w", 0)
+    if n < 6: return 1.0, None
+    oran = w / n
+    if oran < 0.35: return 0.0, f"Ders: bu coinde {ders_metni(key, g.get('n',0)+c.get('n',0), g.get('w',0)+c.get('w',0))}, bu kurulum atlandı"
+    if oran > 0.6: return 1.3, f"Ders: bu coinde {ders_metni(key, g.get('n',0)+c.get('n',0), g.get('w',0)+c.get('w',0))}, teminat artırıldı"
+    return 1.0, None
+
+
+TAHMINCI = ml.Tahminci()
+
+
 def saatlik(k, fiyatlar, vdict):
     k["gen"] += 1
     ek_listeyi_guncelle(k)
     ana = {s for s, _, _ in bot.VARLIKLAR}
+    TAHMINCI.yukle(); btc_r24 = None
+    ml_taze = TAHMINCI.yas_saat() is not None and TAHMINCI.yas_saat() < 72
+    k.setdefault("ders", {})
+    try: k["nabiz"] = haber.nabiz([kisa(s) for s, _, _ in varliklar(k)])
+    except Exception: traceback.print_exc()
+    nb = k.get("nabiz")
     for sembol, ad, piyasa in varliklar(k):
         v = vdict.setdefault(sembol, {"symbol": sembol, "sym": kisa(sembol), "name": ad})
         v["group"] = "ana" if sembol in ana else "ek"
         try:
             df = bot.binance_mum(sembol, piyasa, aralik="1h", limit=700)
+            if sembol == "BTCUSDT": btc_r24 = df["close"].pct_change(24)
             d = bot.gostergeler(df)
             d["adx"] = adx(d)
             d = d.dropna(subset=["sma200", "rsi", "atr", "adx", "bb_alt"])
@@ -210,7 +258,43 @@ def saatlik(k, fiyatlar, vdict):
             else:
                 gerekce = [x.replace("gunluk", "saatlik").replace("gunlugun", "saatliğin") for x in nedenler]
                 if mod == "KARARSIZ": gerekce.append("Piyasa kararsız: işlem için bir puan daha güçlü sinyal gerekiyor")
-            v.update({"signal": sinyal, "score": int(skor[n]), "rsi": round(float(son["rsi"]), 1),
+            kural = i
+            # makine ogrenmesi: model bu coinde testte tuttuysa kurallari onaylar, reddeder ya da tek basina karar verir
+            p_up, ml_aktif = None, False
+            try:
+                p_up = TAHMINCI.olasilik(sembol, df, btc_r24)
+                ml_aktif = p_up is not None and ml_taze and TAHMINCI.coin_kullan(sembol)
+            except Exception as e:
+                print("ml tahmin hatasi", sembol, e)
+            if ml_aktif:
+                yuzde = round(p_up * 100)
+                if i == 1 and p_up < 0.45: i = 0; gerekce.append(f"Model kurala katılmıyor: 4 saatte yükseliş olasılığı %{yuzde}, alım iptal")
+                elif i == -1 and p_up > 0.55: i = 0; gerekce.append(f"Model kurala katılmıyor: 4 saatte yükseliş olasılığı %{yuzde}, satış iptal")
+                elif i == 0 and p_up >= 0.62: i = 1; gerekce.append(f"Model güçlü yükseliş bekliyor: olasılık %{yuzde}")
+                elif i == 0 and p_up <= 0.38: i = -1; gerekce.append(f"Model güçlü düşüş bekliyor: yükseliş olasılığı %{yuzde}")
+                else: gerekce.append(f"Model: 4 saatte yükseliş olasılığı %{yuzde}")
+            elif p_up is not None:
+                gerekce.append(f"Model bu coinde testte tutmadı, sadece kurallar kullanılıyor (olasılık %{round(p_up * 100)})")
+            # ders defteri
+            gecmis = ders_gecmis(d, skor, rej, yat, al, sat, st); canli = ders_canli(k, kisa(sembol))
+            kat = 1.0
+            if i:
+                kat, ders_notu = ders_karar(gecmis, canli, mod, i)
+                if ders_notu: gerekce.append(ders_notu)
+                if kat == 0: i = 0
+            if i:
+                izin, haber_notu = haber.haber_karari(nb, kisa(sembol), i)
+                if haber_notu: gerekce.append(haber_notu)
+                if not izin: i = 0
+            birlesik = {}
+            for kaynak, carpan in ((gecmis, 1), (canli, 2)):
+                for key, x in kaynak.items():
+                    b = birlesik.setdefault(key, {"n": 0, "w": 0, "nc": 0}); b["n"] += x["n"]; b["w"] += x["w"]
+                    if carpan == 2: b["nc"] += x["n"]
+            k["ders"][kisa(sembol)] = birlesik
+            sinyal = "AL" if i > 0 else "SAT" if i < 0 else "BEKLE"
+            v.update({"signal": sinyal, "rule": kural, "p_up": None if p_up is None else round(p_up, 3), "ml_on": ml_aktif,
+                      "lessons": birlesik, "score": int(skor[n]), "rsi": round(float(son["rsi"]), 1),
                       "adx": round(float(son["adx"]), 1), "regime": mod, "atr": float(son["atr"]), "reasons": gerekce,
                       "history": [round(float(x), 6) for x in d["close"].iloc[-48:]],
                       "learn": {"al": al, "sat": sat, "stop_atr": st, "bt": round(getiri * 100, 2)}, "error": None})
@@ -221,7 +305,7 @@ def saatlik(k, fiyatlar, vdict):
                 if p and ((sinyal == "AL" and p["side"] < 0) or (sinyal == "SAT" and p["side"] > 0)):
                     kapat(h, sembol, px, "Ters sinyal", lev)
                 if sembol not in h["pos"] and sinyal != "BEKLE" and h["cool"].get(sembol, 0) < time.time():
-                    ac(h, sembol, i, px, mesafe, tp_kat, mod, lev, fiyatlar)
+                    ac(h, sembol, i, px, mesafe, tp_kat, mod, lev, fiyatlar, kat)
         except Exception as e:
             v["error"] = str(e)[:200]; traceback.print_exc()
 
@@ -287,14 +371,24 @@ def yayinla(k, fiyatlar, vdict):
                             "rank": (None if i < len(bot.VARLIKLAR) else k["extras"]["list"][i - len(bot.VARLIKLAR)][2])}
                            for i, (s, ad, _) in enumerate(varliklar(k))],
                 "extras_source": (k.get("extras") or {}).get("source"),
+                "model": TAHMINCI.meta,
+                "pulse": k.get("nabiz"),
                 "disclaimer": "Sahte para ile demo. Gerçek işlem açılmaz. Yatırım tavsiyesi değildir."})
 
 
 def main():
     k, fiyatlar, vdict, son_saat = hesaplari_oku(), {}, {}, None
+    TAHMINCI.yukle(); son_egitim_denemesi = 0
     while True:
         try:
             dakikalik(k, fiyatlar)
+            # model gunde bir yeniden egitilir; basarisiz olursa bir saat sonra tekrar denenir
+            yas = TAHMINCI.yas_saat()
+            if (yas is None or yas >= 24) and time.time() - son_egitim_denemesi > 3600:
+                son_egitim_denemesi = time.time()
+                try:
+                    ek_listeyi_guncelle(k); ml.egit(varliklar(k)); TAHMINCI.yukle()
+                except Exception: traceback.print_exc()
             saat = datetime.now(timezone.utc).strftime("%Y%m%d%H")
             if saat != son_saat:
                 saatlik(k, fiyatlar, vdict); son_saat = saat
