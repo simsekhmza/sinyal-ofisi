@@ -119,7 +119,7 @@ tr.sep td span{font-weight:400;font-size:14px;color:var(--mute);margin-left:8px}
   <div class="wrap grid2">
     <div>
       <h2 class="s">Makine öğrenmesi modeli</h2>
-      <p class="sub">Her coin için “önümüzdeki 4 saatte yükselir mi” olasılığını tahmin eder. Her gün yeniden eğitilir; son 30 gün eğitime hiç girmez ve dürüst test için kullanılır.</p>
+      <p class="sub">Her coin için önümüzdeki 4 saatte ücreti karşılayacak büyüklükte bir yükseliş mi düşüş mü olacağını tahmin eder. 2 yıllık saatlik mum, funding oranı, alıcı baskısı ve kayıt biriktikçe emir defteri verisiyle çalışır. Her gün yeniden eğitilir; son 30 gün eğitime hiç girmez ve dürüst test için kullanılır.</p>
       <dl class="kv" id="mlkv"><dt>Durum</dt><dd>İlk eğitim bekleniyor</dd></dl>
       <h3 style="font-size:16px;margin:0">Model en çok neye bakıyor</h3>
       <div class="bars" id="bars"></div>
@@ -386,7 +386,7 @@ function posCell(sym){
  return parts.length?`<div class="pos">${parts.join('<br>')}</div>`:'–';
 }
 function renderRows(){
- const row=(a,i)=>`<tr tabindex="0" data-i="${i}"><td class="name"><b>${esc(a.sym)}</b><span>${a.rank?'#'+esc(a.rank)+' · ':''}${esc(a.name)}</span></td><td class="num">${esc(a.price?fmt(a.price):'–')}</td><td class="num ${a.ch>=0?'up':'down'}">${esc(pct(a.ch))}</td><td>${a.regime?`<span class="rg rg-${esc(a.regime)}">${esc(RGN[a.regime]||a.regime)} · ADX ${esc(Math.round(a.adx))}</span>`:'–'}</td><td><span class="tag t-${esc(a.sig)}">${esc(a.sig)}</span>${a.p!=null?`<span class="mlp ${a.mlOn?'on':''}">Model %${esc(Math.round(a.p*100))}↑${a.mlOn?'':' (pasif)'}</span>`:''}${a.rule!=null&&a.rule!==(a.sig==='AL'?1:a.sig==='SAT'?-1:0)?`<span class="mlp">Kural: ${a.rule>0?'AL':a.rule<0?'SAT':'BEKLE'}</span>`:''}</td><td>${posCell(a.sym)}</td><td class="why">${esc(a.why)}</td></tr>`;
+ const row=(a,i)=>`<tr tabindex="0" data-i="${i}"><td class="name"><b>${esc(a.sym)}</b><span>${a.rank?'#'+esc(a.rank)+' · ':''}${esc(a.name)}</span></td><td class="num">${esc(a.price?fmt(a.price):'–')}</td><td class="num ${a.ch>=0?'up':'down'}">${esc(pct(a.ch))}</td><td>${a.regime?`<span class="rg rg-${esc(a.regime)}">${esc(RGN[a.regime]||a.regime)} · ADX ${esc(Math.round(a.adx))}</span>`:'–'}${a.ob?`<span class="mlp" title="Fiyatın %1 yakınındaki alış ve satış emirlerinin dengesi">Defter: <span class="${a.ob.denge1>=0?'up':'down'}">${a.ob.denge1>=0?'alıcı':'satıcı'} ${esc(Math.abs(Math.round(a.ob.denge1*100)))}%</span></span>`:''}</td><td><span class="tag t-${esc(a.sig)}">${esc(a.sig)}</span>${a.p!=null?`<span class="mlp ${a.mlOn?'on':''}">Model %${esc(Math.round(a.p*100))}↑${a.mlOn?'':' (pasif)'}</span>`:''}${a.rule!=null&&a.rule!==(a.sig==='AL'?1:a.sig==='SAT'?-1:0)?`<span class="mlp">Kural: ${a.rule>0?'AL':a.rule<0?'SAT':'BEKLE'}</span>`:''}</td><td>${posCell(a.sym)}</td><td class="why">${esc(a.why)}</td></tr>`;
  $('rows').innerHTML=state.map((a,i)=>row(a,i)).join('')+(extra.length?`<tr class="sep"><td colspan="7">Piyasa değeri en yüksek 20 coin<span>Binance'te işlem gören, stablecoin hariç</span></td></tr>`+extra.map(a=>row(a,WALL)).join(''):'');
 }
 function renderLog(){
@@ -410,7 +410,10 @@ function renderBrain(){
  const M=D.model;
  if(M&&M.test){const t=M.test,n=Object.values(M.coinler||{}).filter(c=>c.kullan).length,tot=Object.keys(M.kimlik||{}).length;
   const rows=[['Son eğitim',new Date(M.egitim_zamani).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})],
-   ['Veri',`${(+M.satir).toLocaleString('tr-TR')} saatlik mum, ${tot} coin`],
+   ['Hedef',M.hedef||'4 saatte yön'],
+   ['Veri',`${(+M.satir).toLocaleString('tr-TR')} saatlik mum, ${tot} coin${M.gun?', '+M.gun+' gün':''}`],
+   ['Büyük hareketlerde doğruluk',t.buyuk_dogruluk!=null?`%${(t.buyuk_dogruluk*100).toFixed(1).replace('.',',')} (hep aynı yön %${(t.buyuk_taban*100).toFixed(1).replace('.',',')})`:'–'],
+   ['Emir defteri kaydı',M.ob_aktif?`${M.ob_gun} gün, modelde kullanılıyor`:`${M.ob_gun||0} gün birikti, 14 günde modele girer`],
    ['Test (son 30 gün) doğruluk',`%${(t.dogruluk*100).toFixed(1).replace('.',',')} (hep “${t.taban<.5?'düşer':'yükselir'}” deseydik %${(Math.max(t.taban,1-t.taban)*100).toFixed(1).replace('.',',')})`],
    ['Test AUC',t.auc!=null?t.auc.toFixed(3).replace('.',',')+' (0,5 = rastgele)':'–'],
    ['Emin olduğu tahminler',t.emin_n?`${t.emin_n} tahminin %${(t.emin_isabet*100).toFixed(1).replace('.',',')}'i doğru`:'–'],
@@ -474,7 +477,7 @@ function applyServer(d){
   if(!px){a.why=x.error?'Veri hatası: '+x.error:'Veri bekleniyor';return}
   a.price=px;a.series=[...h,px];a.ch=h.length>24?(px/h[h.length-24]-1)*100:0;
   const was=a.sig;a.sig=['AL','SAT','BEKLE'].includes(x.signal)?x.signal:'BEKLE';a.regime=x.regime||'';a.adx=+x.adx||0;
-  a.why=(Array.isArray(x.reasons)?x.reasons:[]).join('; ')+(x.score!=null&&x.regime!=='YATAY'?` (puan ${x.score>0?'+':''}${x.score})`:'');a.learn=x.learn;a.p=x.p_up;a.mlOn=!!x.ml_on;a.rule=x.rule;a.lessons=x.lessons||{};
+  a.why=(Array.isArray(x.reasons)?x.reasons:[]).join('; ')+(x.score!=null&&x.regime!=='YATAY'?` (puan ${x.score>0?'+':''}${x.score})`:'');a.learn=x.learn;a.p=x.p_up;a.mlOn=!!x.ml_on;a.ob=x.ob&&typeof x.ob.denge1==='number'?x.ob:null;a.rule=x.rule;a.lessons=x.lessons||{};
   if(!first&&was!==a.sig)ev.push({i,r:-1,text:i===WALL?`${a.sym}: ${a.sig}`:undefined});if(i!==WALL)drawScreen(i)});
  extra=nx;drawWall();
  if(!first){

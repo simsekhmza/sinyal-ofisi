@@ -222,6 +222,7 @@ def ders_karar(gecmis, canli, mod, yon):
 
 
 TAHMINCI = ml.Tahminci()
+EMIR = ml.EmirKaydi()
 
 
 def saatlik(k, fiyatlar, vdict):
@@ -238,7 +239,7 @@ def saatlik(k, fiyatlar, vdict):
         v = vdict.setdefault(sembol, {"symbol": sembol, "sym": kisa(sembol), "name": ad})
         v["group"] = "ana" if sembol in ana else "ek"
         try:
-            df = bot.binance_mum(sembol, piyasa, aralik="1h", limit=700)
+            df = ml.canli_mum(sembol, piyasa, limit=700)
             if sembol == "BTCUSDT": btc_r24 = df["close"].pct_change(24)
             d = bot.gostergeler(df)
             d["adx"] = adx(d)
@@ -262,7 +263,7 @@ def saatlik(k, fiyatlar, vdict):
             # makine ogrenmesi: model bu coinde testte tuttuysa kurallari onaylar, reddeder ya da tek basina karar verir
             p_up, ml_aktif = None, False
             try:
-                p_up = TAHMINCI.olasilik(sembol, df, btc_r24)
+                p_up = TAHMINCI.olasilik(sembol, df, btc_r24, ml.canli_funding(sembol))
                 ml_aktif = p_up is not None and ml_taze and TAHMINCI.coin_kullan(sembol)
             except Exception as e:
                 print("ml tahmin hatasi", sembol, e)
@@ -320,6 +321,12 @@ def dakikalik(k, fiyatlar):
         if piyasa == "spot": continue
         try: fiyatlar[sembol] = fiyat(sembol, piyasa)
         except Exception as e: print("fiyat hatasi", sembol, e)
+    # emir defteri: her dakika olc, saatlik ortalamayi kaydet (ileride modele girer)
+    for sembol, ad, piyasa in varliklar(k):
+        try:
+            o = ml.emir_defteri(sembol, piyasa)
+            if o: EMIR.ekle(sembol, o)
+        except Exception as e: print("emir defteri hatasi", sembol, e)
     for rid, _, lev in ROBOTLAR:
         h = k["robots"][rid]
         for s in list(h["pos"]):
@@ -367,7 +374,7 @@ def yayinla(k, fiyatlar, vdict):
                 "robots": robotlar, "leader": lider,
                 "bench": {"name": "BTC al-tut", "btc_start": k.get("btc_start"), "btc_now": btc, "equity": tut},
                 "hist_cols": ["t"] + [r for r, _, _ in ROBOTLAR] + ["btc"], "hist": k["hist"] + [satir],
-                "assets": [{**vdict.get(s, {"sym": kisa(s), "name": ad}), "price": fiyatlar.get(s), "group": "ana" if i < len(bot.VARLIKLAR) else "ek",
+                "assets": [{**vdict.get(s, {"sym": kisa(s), "name": ad}), "price": fiyatlar.get(s), "ob": EMIR.son.get(s), "group": "ana" if i < len(bot.VARLIKLAR) else "ek",
                             "rank": (None if i < len(bot.VARLIKLAR) else k["extras"]["list"][i - len(bot.VARLIKLAR)][2])}
                            for i, (s, ad, _) in enumerate(varliklar(k))],
                 "extras_source": (k.get("extras") or {}).get("source"),
@@ -384,7 +391,8 @@ def main():
             dakikalik(k, fiyatlar)
             # model gunde bir yeniden egitilir; basarisiz olursa bir saat sonra tekrar denenir
             yas = TAHMINCI.yas_saat()
-            if (yas is None or yas >= 24) and time.time() - son_egitim_denemesi > 3600:
+            eski_format = bool(TAHMINCI.meta) and "ozler" not in TAHMINCI.meta
+            if (yas is None or yas >= 24 or eski_format) and time.time() - son_egitim_denemesi > 3600:
                 son_egitim_denemesi = time.time()
                 try:
                     ek_listeyi_guncelle(k); ml.egit(varliklar(k)); TAHMINCI.yukle()
