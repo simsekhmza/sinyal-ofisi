@@ -241,7 +241,7 @@ class EmirKaydi:
         try: df = pd.read_pickle(yol)
         except Exception: df = pd.DataFrame(columns=OB_OZ)
         df.loc[t["saat"]] = [ort["denge05"], ort["denge1"], ort["spread"], ort["duvar"]]
-        os.makedirs(EMIR, exist_ok=True); df.sort_index().to_pickle(yol)
+        os.makedirs(EMIR, exist_ok=True); df.sort_index().to_pickle(yol + ".tmp"); os.replace(yol + ".tmp", yol)
 
 
 def emir_gecmisi(sembol):
@@ -259,7 +259,8 @@ def ob_ekle(d, ob):
     return d
 
 
-def egit(varliklar, log=print):
+def egit(varliklar, log=print, kaynak="sunucu"):
+    """kaynak: "sunucu" ya da "mac". Mac'te egitilen model sunucuya kopyalaninca robot onu kendiliginden yukler."""
     import lightgbm as lgb
     t0 = time.time(); kimlik = {}; parcalar = []; btc_r24 = None
     for no, (sembol, ad, piyasa) in enumerate(varliklar):
@@ -302,11 +303,11 @@ def egit(varliklar, log=print):
                            "kullan": bool(cn >= 30 and ci is not None and ci >= taban + 0.02 and cg is not None and cg > 0.0015)}
     son = fit(veri[veri["y"].notna()])
     os.makedirs(os.path.dirname(MODEL), exist_ok=True)
-    son.save_model(MODEL)
+    son.save_model(MODEL + ".tmp"); os.replace(MODEL + ".tmp", MODEL)   # robot yarim dosya okumasin
     onem = son.feature_importance(importance_type="gain")
     onem = sorted(zip(ozler, onem / onem.sum()), key=lambda x: -x[1])
     ad = {**OZ_AD, **OB_AD}
-    meta = {"egitim_zamani": datetime.now(timezone.utc).isoformat(timespec="seconds"), "sure_sn": round(time.time() - t0),
+    meta = {"egitim_zamani": datetime.now(timezone.utc).isoformat(timespec="seconds"), "kaynak": kaynak, "sure_sn": round(time.time() - t0),
             "ufuk_saat": UFUK, "hedef": "Ücreti karşılayan büyük hareket (en az %0,4 ya da 1,5 ATR)",
             "satir": int(len(veri)), "egitim_satir": int(len(egitim)), "test_satir": int(len(test)),
             "gun": int((veri.index.max() - veri.index.min()).days), "test_gun": TEST_GUN, "test_baslangic": sinir.isoformat(),
@@ -330,12 +331,17 @@ class Tahminci:
     def yukle(self):
         try:
             import lightgbm as lgb
-            if os.path.exists(MODEL) and os.path.getmtime(MODEL) > self.yuklenme:
-                self.booster = lgb.Booster(model_file=MODEL)
-                with open(META, encoding="utf-8") as f: self.meta = json.load(f)
-                self.yuklenme = os.path.getmtime(MODEL)
+            # meta dosyasi her zaman modelden SONRA yazilir; onun degismesi "yeni model hazir" demektir
+            if os.path.exists(MODEL) and os.path.exists(META) and os.path.getmtime(META) > self.yuklenme:
+                zaman = os.path.getmtime(META)
+                booster = lgb.Booster(model_file=MODEL)
+                with open(META, encoding="utf-8") as f: meta = json.load(f)
+                self.booster, self.meta, self.yuklenme = booster, meta, zaman
         except Exception as e:
             print("ml: model yuklenemedi", e)
+
+    def kaynak(self):
+        return (self.meta or {}).get("kaynak", "sunucu")
 
     def yas_saat(self):
         if not self.meta: return None

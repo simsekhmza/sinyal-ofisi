@@ -11,7 +11,7 @@ GERCEK ISLEM ACMAZ, API anahtari kullanmaz. Sadece Binance'in herkese acik fiyat
 - Her dakika: anlik fiyatla zarar durdur / kar al kontrolu, karne guncellemesi.
 - Durumu web/state.json dosyasina yazar; 3B sayfa bunu okur.
 """
-import json, os, time, traceback
+import json, os, threading, time, traceback
 from datetime import datetime, timezone
 import numpy as np
 import requests
@@ -383,19 +383,45 @@ def yayinla(k, fiyatlar, vdict):
                 "disclaimer": "Sahte para ile demo. Gerçek işlem açılmaz. Yatırım tavsiyesi değildir."})
 
 
+MAC_BEKLEME_SAAT = 48     # Mac'ten bu kadar saat yeni model gelmezse sunucu yine kendisi egitir
+EGITIM = {"is": None}
+
+
+def _egitim_isi(liste):
+    try:
+        try: os.nice(10)      # egitim robotun dakikalik islerini yavaslatmasin
+        except Exception: pass
+        ml.egit(liste)
+    except Exception:
+        traceback.print_exc()
+
+
+def egitim_gerekli():
+    yas = TAHMINCI.yas_saat()
+    if yas is None or "ozler" not in (TAHMINCI.meta or {}): return True
+    if TAHMINCI.kaynak() == "mac": return yas >= MAC_BEKLEME_SAAT   # Mac egitiyor, sunucu bekler
+    return yas >= 24
+
+
+def egitimi_baslat(k):
+    """Egitim ayri bir is parcaciginda calisir; robot bu sirada stop / kar al kontrolune devam eder."""
+    if EGITIM["is"] is not None and EGITIM["is"].is_alive(): return
+    ek_listeyi_guncelle(k)
+    EGITIM["is"] = threading.Thread(target=_egitim_isi, args=(list(varliklar(k)),), daemon=True, name="egitim")
+    EGITIM["is"].start()
+
+
 def main():
     k, fiyatlar, vdict, son_saat = hesaplari_oku(), {}, {}, None
     TAHMINCI.yukle(); son_egitim_denemesi = 0
     while True:
         try:
             dakikalik(k, fiyatlar)
-            # model gunde bir yeniden egitilir; basarisiz olursa bir saat sonra tekrar denenir
-            yas = TAHMINCI.yas_saat()
-            eski_format = bool(TAHMINCI.meta) and "ozler" not in TAHMINCI.meta
-            if (yas is None or yas >= 24 or eski_format) and time.time() - son_egitim_denemesi > 3600:
+            TAHMINCI.yukle()   # Mac'ten ya da arka plandaki egitimden yeni model geldiyse al
+            # model gunde bir yeniden egitilir (Mac egitiyorsa sunucu bekler); basarisizsa bir saat sonra tekrar
+            if egitim_gerekli() and time.time() - son_egitim_denemesi > 3600:
                 son_egitim_denemesi = time.time()
-                try:
-                    ek_listeyi_guncelle(k); ml.egit(varliklar(k)); TAHMINCI.yukle()
+                try: egitimi_baslat(k)
                 except Exception: traceback.print_exc()
             saat = datetime.now(timezone.utc).strftime("%Y%m%d%H")
             if saat != son_saat:
