@@ -224,6 +224,7 @@ def portfoy(veriler, lev, aralik, kayma, azami_maruziyet=None, karar_dk=None):
     son_fiyat = np.full(N, np.nan)
     bar_dk = DAKIKA[aralik]; bekleme = max(1, 60 // bar_dk)            # canli: stop/kar al sonrasi 1 saat bekleme
     karar = None if not karar_dk or karar_dk <= bar_dk else karar_dk
+    maliyet = [0.0]   # odenen ucret + kayma ($)
     nakit = BASLANGIC; poz = {}; islemler = []; ozk = np.zeros(T); acik_sayi = np.zeros(T); soguma = np.zeros(N, dtype=int)
     tasfiye = 0.9 / lev
 
@@ -231,7 +232,7 @@ def portfoy(veriler, lev, aralik, kayma, azami_maruziyet=None, karar_dk=None):
         nonlocal nakit
         p = poz.pop(j); kz = p["yon"] * (px - p["giris"]) / p["giris"] * p["m"] * lev
         if neden != "Tasfiye" and kz <= -p["m"]: neden = "Tasfiye"
-        ucret = p["m"] * lev * FEE
+        ucret = p["m"] * lev * FEE; maliyet[0] += ucret + p["m"] * lev * kayma
         nakit += max(0.0, p["m"] + kz) - ucret
         net = max(-p["m"], kz) - ucret - p["ucret"]
         islemler.append({"sembol": demo.kisa(semboller[j]), "yon": p["yon"], "hava": HAVA_KOD[p["hava"]],
@@ -277,6 +278,7 @@ def portfoy(veriler, lev, aralik, kayma, azami_maruziyet=None, karar_dk=None):
                     m = min(m, max(0.0, (azami_maruziyet * oz - simdiki) / lev))
                 if m < 1: continue
                 giris = px * (1 + y * kayma); ucret = m * lev * FEE; nakit -= m + ucret
+                maliyet[0] += ucret + m * lev * kayma
                 mesafe = min(ST[t, j] * A[t, j] / px, 0.10); kat = 1 if HV[t, j] == 0 else 2
                 poz[j] = {"yon": y, "giris": giris, "m": m, "ucret": ucret, "t": t, "hava": HV[t, j],
                           "stop": giris * (1 - y * mesafe), "tp": giris * (1 + y * kat * mesafe)}
@@ -284,11 +286,11 @@ def portfoy(veriler, lev, aralik, kayma, azami_maruziyet=None, karar_dk=None):
     for j in list(poz):   # donem sonu: acik kalanlari son fiyattan kapat
         kapat(j, son_fiyat[j], T - 1, "Dönem sonu")
     ozk[-1] = nakit
-    return pd.Series(ozk, index=zaman), islemler, float(acik_sayi.mean())
+    return pd.Series(ozk, index=zaman), islemler, float(acik_sayi.mean()), maliyet[0]
 
 
 # ============================================================================ rapor
-def ozet(ozk, islemler, btc, ort_acik):
+def ozet(ozk, islemler, btc, ort_acik, maliyet=0.0):
     gunluk = ozk.resample("1D").last().dropna()
     g = gunluk.pct_change().dropna()
     sharpe = float(g.mean() / g.std() * np.sqrt(365)) if len(g) > 2 and g.std() > 0 else None
@@ -304,7 +306,8 @@ def ozet(ozk, islemler, btc, ort_acik):
             "sharpe": None if sharpe is None else round(sharpe, 2), "en_buyuk_dusus_yuzde": round(dd, 2),
             "islem": int(len(net)), "kazanma_orani": round(float((net > 0).mean() * 100), 1) if len(net) else None,
             "ort_islem_net": round(float(net.mean()), 4) if len(net) else None,
-            "kar_faktoru": round(float(kaz / kay), 2) if kay > 0 else None, "ort_acik_pozisyon": round(ort_acik, 1)}
+            "kar_faktoru": round(float(kaz / kay), 2) if kay > 0 else None, "ort_acik_pozisyon": round(ort_acik, 1),
+            "maliyet": round(maliyet, 2), "brut_kz": round(float(net.sum()) + maliyet, 2) if len(net) else None}
 
 
 def kirilim(islemler, anahtar):
@@ -321,15 +324,16 @@ def yazdir(sonuc):
     a = sonuc["ayarlar"]
     print(f"\n=== Backtest: {a['aralik']} mum, {sonuc['donem']['bas'][:10]} → {sonuc['donem']['son'][:10]} "
           f"({sonuc['donem']['gun']} gün), {len(sonuc['varliklar'])} varlık, mod {a['mod']}"
-          f"{', 1s trend filtresi' if a['ust_filtre'] else ''}, kayma %{a['kayma'] * 100:.2f} ===")
+          f"{', 1s trend filtresi' if a['ust_filtre'] else ''}, ücret %{a['ucret'] * 100:.3f}, kayma %{a['kayma'] * 100:.2f} ===")
     print(f"{'Robot':10s} {'Bakiye':>9s} {'Getiri':>8s} {'BTC tut':>8s} {'Sharpe':>7s} {'Düşüş':>7s} {'İşlem':>6s} "
-          f"{'Kazanma':>8s} {'K.fakt':>7s} {'Açık ort':>8s}")
+          f"{'Kazanma':>8s} {'K.fakt':>7s} {'Açık ort':>8s} {'Maliyet$':>9s} {'Brüt K/Z$':>10s}")
     for ad, r in sonuc["robotlar"].items():
         o = r["ozet"]; f = lambda v, s="": "–" if v is None else f"{v}{s}"
         print(f"{ad:10s} {o['son_bakiye']:>9.2f} {o['getiri_yuzde']:>7.2f}% {f(o['btc_al_tut_yuzde'], '%'):>8s} "
               f"{f(o['sharpe']):>7s} {o['en_buyuk_dusus_yuzde']:>6.2f}% {o['islem']:>6d} {f(o['kazanma_orani'], '%'):>8s} "
-              f"{f(o['kar_faktoru']):>7s} {o['ort_acik_pozisyon']:>8}")
+              f"{f(o['kar_faktoru']):>7s} {o['ort_acik_pozisyon']:>8} {o['maliyet']:>9.2f} {f(o['brut_kz']):>10s}")
     d = sonuc["robotlar"].get("Dengeli 3x") or next(iter(sonuc["robotlar"].values()))
+    print("(Maliyet = ödenen ücret + kayma. Brüt K/Z = maliyetler hiç olmasaydı kapanan işlemlerin toplam kâr/zararı.)")
     print("\nHava ve yön kırılımı (Dengeli 3x): kurulum | işlem | kazanma | net $")
     for k, o in d["hava_yon"].items(): print(f"  {k:16s} {o['n']:>6d} {o['kazanma_orani']:>7.1f}% {o['net']:>9.2f}")
     print("Çıkış nedenleri:", ", ".join(f"{k} {o['n']}" for k, o in d["neden"].items()))
@@ -343,7 +347,8 @@ def yazdir(sonuc):
 # ============================================================================ ana akis
 def calistir(a, log=print):
     liste = varlik_listesi(a.varliklar, a.sunucu)
-    kayma = a.kayma / 100
+    global FEE
+    kayma = a.kayma / 100; FEE = a.ucret / 100
     veriler, btc, atlanan = {}, None, []
     for sembol, ad, piyasa in liste:
         try:
@@ -371,8 +376,8 @@ def calistir(a, log=print):
              "varliklar": [demo.kisa(s) for s in veriler], "atlanan": atlanan, "robotlar": {}}
     for _, ad, lev in demo.ROBOTLAR:
         if lev not in a.kaldirac: continue
-        ozk, islemler, ort = portfoy(veriler, lev, a.aralik, kayma, a.azami_maruziyet, a.karar_dk)
-        o = ozet(ozk, islemler, btc, ort)
+        ozk, islemler, ort, mal = portfoy(veriler, lev, a.aralik, kayma, a.azami_maruziyet, a.karar_dk)
+        o = ozet(ozk, islemler, btc, ort, mal)
         isim = f"{ad} {lev}x"
         sonuc["robotlar"][isim] = {"ozet": o,
                                    "hava_yon": kirilim(islemler, lambda x: f"{x['hava'].lower()} {'long' if x['yon'] > 0 else 'short'}"),
@@ -398,6 +403,7 @@ def argumanlar(argv=None):
     p.add_argument("--pencere", type=int, default=30, help="haftalik modda ayar secimi icin bakilan gecmis gun")
     p.add_argument("--ust-filtre", action="store_true", help="sadece 1 saatlik trend yonunde islem (15m icin)")
     p.add_argument("--kayma", type=float, default=0.02, help="her alim-satimda kayma, yuzde (0.02 = %%0,02)")
+    p.add_argument("--ucret", type=float, default=FEE * 100, help="her alim ve satimda ucret, yuzde (varsayilan 0.05)")
     p.add_argument("--kaldirac", type=lambda s: [int(x) for x in s.split(",")], default=[1, 3, 5])
     p.add_argument("--azami-maruziyet", type=float, default=None,
                    help="toplam pozisyon / ozkaynak siniri (ornek 2 = en fazla 2 kat). Yoksa canli robottaki gibi sinirsiz")
