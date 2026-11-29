@@ -16,7 +16,7 @@ python3 -c "import ensurepip, venv" 2>/dev/null || { apt-get update -qq && apt-g
 id sinyal >/dev/null 2>&1 || useradd --system --home "$DIR" --shell /usr/sbin/nologin sinyal
 
 mkdir -p "$DIR/web" "$DIR/data"
-for f in bot.py demo.py ml.py haber.py web/index.html; do curl -fsSL "$RAW/$f" -o "$DIR/$f"; done
+for f in bot.py demo.py ml.py haber.py backtest.py web/index.html; do curl -fsSL "$RAW/$f" -o "$DIR/$f"; done
 [ -d "$DIR/venv" ] || python3 -m venv "$DIR/venv"
 "$DIR/venv/bin/pip" install -q --upgrade pip
 "$DIR/venv/bin/pip" install -q pandas numpy requests lightgbm
